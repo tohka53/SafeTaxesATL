@@ -2,8 +2,8 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { AuthService } from '@core/services/auth.service';
-import { UserRole } from '@core/models/user-role.enum';
-import { environment } from '@env/environment';
+import { UserRole, isAdminRole, isStaffRole, isSuperAdminRole } from '@core/models/user-role.enum';
+import { SettingsService } from '@core/services/settings.service';
 
 /** Authenticated CRM layout: left sidebar + topbar + routed content. */
 @Component({
@@ -13,21 +13,31 @@ import { environment } from '@env/environment';
 export class ShellComponent {
   readonly UserRole = UserRole;
   readonly year = new Date().getFullYear();
-  readonly brandName = environment.brandName;
-  readonly brandInitials = environment.brandInitials;
   sidebarOpen = false;
 
   constructor(
     public readonly auth: AuthService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly settings: SettingsService
   ) {}
 
+  get brandName(): string {
+    return this.settings.biz.brandName;
+  }
+  get brandShortName(): string {
+    return this.settings.biz.brandShortName;
+  }
+
   isStaff(role: UserRole | null): boolean {
-    return role === UserRole.Preparer || role === UserRole.Admin;
+    return isStaffRole(role);
   }
 
   isAdmin(role: UserRole | null): boolean {
-    return role === UserRole.Admin;
+    return isAdminRole(role);
+  }
+
+  isSuperAdmin(role: UserRole | null): boolean {
+    return isSuperAdminRole(role);
   }
 
   async logout(): Promise<void> {

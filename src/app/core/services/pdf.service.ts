@@ -6,6 +6,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { TaxForm } from '@core/models/tax-form.model';
 import { FormDef } from '@core/models/form-def.model';
 import { environment } from '@env/environment';
+import { SettingsService } from './settings.service';
 
 /**
  * Builds A4 / "desktop width" PDFs so the same file looks correct when opened
@@ -13,32 +14,49 @@ import { environment } from '@env/environment';
  */
 @Injectable({ providedIn: 'root' })
 export class PdfService {
-  constructor(private readonly translate: TranslateService) {}
+  constructor(
+    private readonly translate: TranslateService,
+    private readonly settings: SettingsService
+  ) {}
 
   private t(key: string): string {
     return this.translate.instant(key) as string;
   }
 
   private header(doc: jsPDF, subtitle: string): number {
-    doc.setFillColor(37, 99, 235); // brand-600
-    doc.rect(0, 0, doc.internal.pageSize.getWidth(), 70, 'F');
+    const biz = this.settings.biz;
+    const w = doc.internal.pageSize.getWidth();
+    doc.setFillColor(46, 163, 242); // brand-500 (#2EA3F2)
+    doc.rect(0, 0, w, 84, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(20);
-    doc.text(environment.brandName, 40, 34);
+    doc.setFontSize(18);
+    doc.text(biz.brandName, 40, 32);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
-    doc.text(subtitle, 40, 54);
+    doc.text(subtitle, 40, 52);
+    // Membrete del despacho, como en los formularios impresos del cliente.
+    doc.setFontSize(8);
+    doc.text(
+      [
+        `${biz.addressLine1}, ${biz.addressLine2}`,
+        `Phone: ${biz.phone}   Fax: ${biz.fax}   ${biz.email}`
+      ],
+      w - 40,
+      30,
+      { align: 'right' }
+    );
     doc.setTextColor(20, 20, 20);
-    return 100;
+    return 112;
   }
 
   private footer(doc: jsPDF): void {
+    const biz = this.settings.biz;
     const h = doc.internal.pageSize.getHeight();
     doc.setFontSize(8);
     doc.setTextColor(120, 120, 120);
     doc.text(
-      `${environment.brandName} — ${new Date().toLocaleString()}`,
+      `${biz.brandName} · ${biz.addressLine1}, ${biz.addressLine2} · ${biz.phone} — ${new Date().toLocaleString()}`,
       40,
       h - 24
     );
@@ -235,6 +253,10 @@ export class PdfService {
         let v = values?.[fld.name];
         if (fld.type === 'yesno') {
           v = v === 'yes' ? (lang === 'en' ? 'Yes' : 'Sí') : v === 'no' ? 'No' : '';
+        } else if (fld.type === 'select' && v) {
+          // Guardamos el `value` de la opción; en el PDF va la etiqueta.
+          const opt = fld.options?.find((op) => op.value === v);
+          v = opt ? (lang === 'en' ? opt.en : opt.es) : v;
         } else if (fld.type === 'money' && v) {
           v = '$' + v;
         }

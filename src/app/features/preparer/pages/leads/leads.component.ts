@@ -73,6 +73,11 @@ export class LeadsComponent implements OnInit {
         l.city,
         l.state,
         l.tax_year,
+        // Quien lo envió también se busca: muchas veces es por ahí por donde
+        // el despacho recuerda un envío ("lo mandó la contable de la pizzería").
+        l.submitted_name,
+        l.submitted_email,
+        l.form_slug,
         this.typeLabel(l.form_type),
         JSON.stringify(l.extra ?? {})
       ]

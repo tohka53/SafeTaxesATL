@@ -8,6 +8,11 @@ import { LeadsComponent } from './pages/leads/leads.component';
 import { ContactsComponent } from './pages/contacts/contacts.component';
 import { TemplatesComponent } from './pages/templates/templates.component';
 import { FormBuilderComponent } from './pages/form-builder/form-builder.component';
+import { SettingsComponent } from './pages/settings/settings.component';
+import { ReviewsComponent } from './pages/reviews/reviews.component';
+import { UsersComponent } from './pages/users/users.component';
+import { ChatComponent } from './pages/chat/chat.component';
+import { ChatKbComponent } from './pages/chat-kb/chat-kb.component';
 
 @NgModule({
   declarations: [
@@ -16,7 +21,12 @@ import { FormBuilderComponent } from './pages/form-builder/form-builder.componen
     LeadsComponent,
     ContactsComponent,
     TemplatesComponent,
-    FormBuilderComponent
+    FormBuilderComponent,
+    SettingsComponent,
+    ReviewsComponent,
+    UsersComponent,
+    ChatComponent,
+    ChatKbComponent
   ],
   imports: [SharedModule, PreparerRoutingModule]
 })

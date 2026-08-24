@@ -1,0 +1,183 @@
+<section class="mx-auto max-w-4xl">
+  <header class="mb-6">
+    <h1 class="text-2xl font-extrabold text-gray-900">{{ 'admin.settings.title' | translate }}</h1>
+    <p class="mt-1 text-sm text-gray-600">{{ 'admin.settings.subtitle' | translate }}</p>
+  </header>
+
+  <div *ngIf="!fromDb" class="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+    {{ 'admin.settings.notInDb' | translate }}
+  </div>
+
+  <div *ngIf="saved" class="mb-6 rounded-lg border border-accent-300 bg-accent-50 p-4 text-sm text-accent-800">
+    ✅ {{ 'admin.settings.saved' | translate }}
+  </div>
+  <div *ngIf="error" class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    {{ error }}
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="space-y-6">
+    <!-- Marca -->
+    <div class="card">
+      <h2 class="mb-4 text-base font-semibold text-gray-900">{{ 'admin.settings.brand' | translate }}</h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="sm:col-span-2">
+          <label class="label">{{ 'admin.settings.brandName' | translate }} *</label>
+          <input class="input" formControlName="brandName" />
+          <p *ngIf="invalid('brandName')" class="field-error">{{ 'common.required' | translate }}</p>
+        </div>
+        <div>
+          <label class="label">{{ 'admin.settings.brandShort' | translate }} *</label>
+          <input class="input" formControlName="brandShortName" />
+        </div>
+        <div>
+          <label class="label">{{ 'admin.settings.brandInitials' | translate }} *</label>
+          <input class="input" maxlength="4" formControlName="brandInitials" />
+        </div>
+      </div>
+      <p class="mt-3 text-xs text-gray-500">{{ 'admin.settings.logoHint' | translate }}</p>
+    </div>
+
+    <!-- Contacto -->
+    <div class="card">
+      <h2 class="mb-4 text-base font-semibold text-gray-900">{{ 'admin.settings.contact' | translate }}</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label">{{ 'admin.settings.address1' | translate }} *</label>
+          <input class="input" formControlName="addressLine1" />
+          <p *ngIf="invalid('addressLine1')" class="field-error">{{ 'common.required' | translate }}</p>
+        </div>
+        <div>
+          <label class="label">{{ 'admin.settings.address2' | translate }} *</label>
+          <input class="input" formControlName="addressLine2" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="label">{{ 'admin.settings.mapQuery' | translate }}</label>
+          <input class="input" formControlName="mapQuery" />
+          <p class="mt-1 text-xs text-gray-500">{{ 'admin.settings.mapHint' | translate }}</p>
+        </div>
+        <div>
+          <label class="label">{{ 'contact.phone' | translate }} *</label>
+          <input class="input" formControlName="phone" (blur)="syncPhoneHref()" />
+        </div>
+        <div>
+          <label class="label">{{ 'admin.settings.phoneHref' | translate }} *</label>
+          <input class="input" formControlName="phoneHref" placeholder="+16172881333" />
+        </div>
+        <div>
+          <label class="label">{{ 'biz.fax' | translate }}</label>
+          <input class="input" formControlName="fax" />
+        </div>
+        <div>
+          <label class="label">{{ 'contact.email' | translate }} *</label>
+          <input class="input" type="email" formControlName="email" />
+          <p *ngIf="invalid('email')" class="field-error">{{ 'common.required' | translate }}</p>
+        </div>
+        <div>
+          <label class="label">{{ 'admin.settings.whatsapp' | translate }}</label>
+          <input class="input" formControlName="whatsappNumber" placeholder="16175124882" />
+        </div>
+        <div>
+          <label class="label">{{ 'admin.settings.messenger' | translate }}</label>
+          <input class="input" formControlName="messengerUrl" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="label">{{ 'admin.settings.marketingSite' | translate }}</label>
+          <input class="input" formControlName="marketingSite" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Horario -->
+    <div class="card">
+      <h2 class="mb-4 text-base font-semibold text-gray-900">{{ 'contact.hoursTitle' | translate }}</h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label class="label">{{ 'biz.monFri' | translate }} *</label>
+          <input class="input" formControlName="hoursWeekdays" />
+        </div>
+        <div>
+          <label class="label">{{ 'biz.sat' | translate }}</label>
+          <input class="input" formControlName="hoursSaturday" />
+        </div>
+        <div>
+          <label class="label">{{ 'biz.sun' | translate }}</label>
+          <input class="input" formControlName="hoursSunday" [placeholder]="'biz.closed' | translate" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Temporada y cifras -->
+    <div class="card">
+      <h2 class="mb-4 text-base font-semibold text-gray-900">{{ 'admin.settings.season' | translate }}</h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label class="label">{{ 'admin.settings.taxYear' | translate }} *</label>
+          <select class="input" formControlName="taxYear">
+            <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
+          </select>
+          <p class="mt-1 text-xs text-gray-500">{{ 'admin.settings.taxYearHint' | translate }}</p>
+        </div>
+        <div>
+          <label class="label">{{ 'admin.settings.seasonOpen' | translate }}</label>
+          <input class="input" formControlName="seasonOpenDate" placeholder="January 27, 2026" />
+          <p class="mt-1 text-xs text-gray-500">{{ 'admin.settings.seasonHint' | translate }}</p>
+        </div>
+        <div>
+          <label class="label">{{ 'admin.settings.leadWeeks' | translate }} *</label>
+          <input class="input" type="number" min="0" formControlName="documentsLeadWeeks" />
+          <p class="mt-1 text-xs text-gray-500">{{ 'admin.settings.leadHint' | translate }}</p>
+        </div>
+        <div>
+          <label class="label">{{ 'landing.statYears' | translate }} *</label>
+          <input class="input" type="number" min="0" formControlName="yearsExperience" />
+        </div>
+        <div>
+          <label class="label">{{ 'landing.statClients' | translate }} *</label>
+          <input class="input" type="number" min="0" formControlName="clientsServed" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat -->
+    <div class="card">
+      <h2 class="mb-1 text-base font-semibold text-gray-900">{{ 'admin.settings.chat' | translate }}</h2>
+      <p class="mb-4 text-xs text-gray-500">{{ 'admin.settings.chatHint' | translate }}</p>
+
+      <label class="mb-4 flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+        <input type="checkbox" class="h-4 w-4 rounded border-gray-300" formControlName="chatEnabled" />
+        {{ 'admin.settings.chatEnabled' | translate }}
+      </label>
+
+      <div class="mb-4 max-w-xs">
+        <label class="label">{{ 'admin.settings.chatTimezone' | translate }}</label>
+        <select class="input" formControlName="chatTimezone">
+          <option *ngFor="let tz of timezones" [value]="tz">{{ tz }}</option>
+        </select>
+        <p class="mt-1 text-xs text-gray-500">{{ 'admin.settings.chatTzHint' | translate }}</p>
+      </div>
+
+      <p class="mb-2 text-sm font-medium text-gray-800">{{ 'admin.settings.chatHours' | translate }}</p>
+      <div class="space-y-2">
+        <div *ngFor="let d of chatDays" class="flex flex-wrap items-center gap-3">
+          <label class="flex w-32 flex-none cursor-pointer items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" class="h-4 w-4 rounded border-gray-300"
+                   [(ngModel)]="d.enabled" [ngModelOptions]="{ standalone: true }" />
+            {{ 'admin.settings.day.' + d.key | translate }}
+          </label>
+          <input type="time" class="input !w-32 !py-1.5 !text-sm" [(ngModel)]="d.from"
+                 [ngModelOptions]="{ standalone: true }" [disabled]="!d.enabled" />
+          <span class="text-sm text-gray-400">–</span>
+          <input type="time" class="input !w-32 !py-1.5 !text-sm" [(ngModel)]="d.to"
+                 [ngModelOptions]="{ standalone: true }" [disabled]="!d.enabled" />
+          <span *ngIf="!d.enabled" class="text-xs text-gray-400">{{ 'biz.closed' | translate }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit" class="btn-primary" [disabled]="saving">
+        {{ saving ? ('common.saving' | translate) : ('common.save' | translate) }}
+      </button>
+    </div>
+  </form>
+</section>

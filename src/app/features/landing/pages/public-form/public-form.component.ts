@@ -7,12 +7,28 @@ import { LeadService } from '@core/services/lead.service';
 import { EmailService } from '@core/services/email.service';
 import { PdfService } from '@core/services/pdf.service';
 import { FormDefService } from '@core/services/form-def.service';
+import { SettingsService } from '@core/services/settings.service';
 import { IntakeValue } from '@core/models/intake.util';
 import { FormDef } from '@core/models/form-def.model';
 import { Profile } from '@core/models/profile.model';
+import { Submitter } from '@core/models/lead.model';
 import { environment } from '@env/environment';
 
-/** Public filler for any form type: PDF download + lead record + email. */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Relleno público de cualquier formulario: descarga el PDF, guarda el registro
+ * y avisa por correo al despacho.
+ *
+ * Se llega por dos caminos y los dos acaban aquí:
+ *  · /formulario/:type          — el catálogo del sitio nuevo
+ *  · /formsc, /formispa, …      — los enlaces cortos de siempre, que traen el
+ *    tipo en `route.data` (ver features/landing/legacy-form-routes.ts)
+ *
+ * Antes de enviar pide nombre y correo de QUIEN envía. No basta con lo que
+ * traiga el formulario: en el alta de un empleado esos campos son del empleado,
+ * no del contable que lo manda, y el despacho necesita saber a quién responder.
+ */
 @Component({
   selector: 'app-public-form',
   templateUrl: './public-form.component.html'
@@ -28,6 +44,19 @@ export class PublicFormComponent implements OnInit {
   def: FormDef | null = null;
   initial: IntakeValue | null = null;
 
+  /** Enlace corto por el que entró, si vino por uno. */
+  legacySlug: string | null = null;
+
+  /** Quién envía. Obligatorio: sin esto el registro no sirve para nada. */
+  submitter: Submitter = { name: '', email: '' };
+  submitterError = '';
+  /**
+   * El envío llegó por correo pero no se pudo guardar en la base. Se le dice,
+   * porque si no queda un registro fantasma que el despacho no verá en la
+   * bandeja aunque el visitante crea que sí.
+   */
+  saveFailed = false;
+
   constructor(
     private readonly route: ActivatedRoute,
     public readonly auth: AuthService,
@@ -35,11 +64,24 @@ export class PublicFormComponent implements OnInit {
     private readonly email: EmailService,
     private readonly pdf: PdfService,
     private readonly formDefs: FormDefService,
+    private readonly settings: SettingsService,
     private readonly translate: TranslateService
   ) {}
 
   async ngOnInit(): Promise<void> {
-    this.formType = this.route.snapshot.paramMap.get('type') ?? 'client_profile';
+    const snap = this.route.snapshot;
+
+    // El tipo viene del :type del catálogo o del `data` del enlace corto.
+    this.formType =
+      snap.paramMap.get('type') ?? (snap.data['formType'] as string) ?? 'client_profile';
+    this.legacySlug = (snap.data['legacySlug'] as string) ?? null;
+
+    // /formen y /formispa existían precisamente para fijar el idioma.
+    const forceLang = snap.data['forceLang'] as 'en' | 'es' | undefined;
+    if (forceLang && this.translate.currentLang !== forceLang) {
+      this.translate.use(forceLang);
+    }
+
     this.isCustom = this.formType === 'client_profile';
     if (!this.isCustom) {
       this.def = await this.formDefs.getById(this.formType);
@@ -50,8 +92,34 @@ export class PublicFormComponent implements OnInit {
     }
     this.initial = this.isCustom
       ? this.fromProfile(this.auth.profile)
-      : { taxYear: new Date().getFullYear() };
+      : { taxYear: this.settings.biz.taxYear ?? new Date().getFullYear() };
+
+    // Con sesión ya sabemos quién es; se puede corregir si envía por otro.
+    const p = this.auth.profile;
+    if (p) {
+      this.submitter = { name: p.full_name ?? '', email: p.email ?? '' };
+    }
     this.loading = false;
+  }
+
+  /** Nombre y correo son obligatorios; el resto lo valida cada formulario. */
+  private validateSubmitter(): boolean {
+    const name = this.submitter.name.trim();
+    const email = this.submitter.email.trim();
+    if (!name || !email) {
+      this.submitterError = this.translate.instant('pf.whoRequired');
+      return false;
+    }
+    if (!EMAIL_RE.test(email)) {
+      this.submitterError = this.translate.instant('val.email');
+      return false;
+    }
+    this.submitterError = '';
+    return true;
+  }
+
+  get biz() {
+    return this.settings.biz;
   }
 
   get title(): string {
@@ -87,6 +155,15 @@ export class PublicFormComponent implements OnInit {
   }
 
   async onSubmit(raw: IntakeValue): Promise<void> {
+    // Se valida antes de tocar nada: si falta quién envía, no queremos ni
+    // haberle descargado el PDF ni haber mandado el correo.
+    if (!this.validateSubmitter()) {
+      document
+        .getElementById('quien-envia')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     this.saving = true;
     this.success = false;
     const lang = this.translate.currentLang || 'en';
@@ -117,12 +194,25 @@ export class PublicFormComponent implements OnInit {
       phone = raw['cellPhone'] || raw['bizPhone'] || raw['contactPhone'];
     }
 
-    // Save the record (form type, name, email, phone, full snapshot).
+    // Si el formulario no trae nombre/correo propios, valen los de quien envía.
+    name = name || this.submitter.name.trim();
+    email = email || this.submitter.email.trim();
+
+    // El registro: tipo, datos clave, quién lo mandó y el snapshot completo.
+    let saved = true;
     try {
-      await this.lead.createForType(this.formType, raw);
+      await this.lead.createForType(
+        this.formType,
+        raw,
+        this.submitter,
+        this.auth.userId ?? null,
+        this.legacySlug
+      );
     } catch (e) {
       console.warn('lead', e);
+      saved = false;
     }
+    this.saveFailed = !saved;
 
     // Email to the inbox (FormSubmit) with the PDF attached.
     const r = await this.email.sendSubmission({

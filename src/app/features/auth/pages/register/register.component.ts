@@ -4,12 +4,16 @@ import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from '@core/services/auth.service';
+import { MIN_PASSWORD } from '../reset-password/reset-password.component';
 
 @Component({
   selector: 'app-register',
   templateUrl: './register.component.html'
 })
 export class RegisterComponent {
+  /** Mismo mínimo que en el restablecimiento — el portal maneja SSN y banco. */
+  readonly minPassword = MIN_PASSWORD;
+
   form: FormGroup;
   loading = false;
   error = '';
@@ -24,7 +28,7 @@ export class RegisterComponent {
     this.form = this.fb.group({
       full_name: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]]
+      password: ['', [Validators.required, Validators.minLength(MIN_PASSWORD)]]
     });
   }
 

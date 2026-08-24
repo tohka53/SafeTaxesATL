@@ -39,6 +39,8 @@ export interface Profile {
   employer: string | null;
   income_range: IncomeRange | null;
   role: UserRole;
+  /** Cuenta desactivada por el super admin (no se borra el historial). */
+  is_active?: boolean;
   created_at?: string;
   updated_at?: string;
 }

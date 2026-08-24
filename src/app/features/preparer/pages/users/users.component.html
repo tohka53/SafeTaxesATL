@@ -1,0 +1,103 @@
+<section class="mx-auto max-w-5xl">
+  <header class="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">{{ 'admin.users.title' | translate }}</h1>
+      <p class="mt-1 text-sm text-gray-600">{{ 'admin.users.subtitle' | translate }}</p>
+    </div>
+    <button *ngIf="isSuperAdmin" type="button" class="btn-primary" (click)="inviteOpen = !inviteOpen">
+      {{ 'admin.users.invite' | translate }}
+    </button>
+  </header>
+
+  <div *ngIf="!isSuperAdmin" class="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+    {{ 'admin.users.readOnly' | translate }}
+  </div>
+  <div *ngIf="error" class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+  <div *ngIf="notice" class="mb-6 rounded-lg border border-accent-300 bg-accent-50 p-4 text-sm text-accent-800">
+    ✅ {{ 'admin.users.' + notice | translate }}
+  </div>
+
+  <!-- Invitación -->
+  <div *ngIf="inviteOpen && isSuperAdmin" class="card mb-6 border-brand-200">
+    <h2 class="mb-4 text-base font-semibold text-gray-900">{{ 'admin.users.invite' | translate }}</h2>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <label class="label">{{ 'contact.email' | translate }} *</label>
+        <input class="input" type="email" [(ngModel)]="inviteEmail" name="inviteEmail" />
+      </div>
+      <div>
+        <label class="label">{{ 'auth.fullName' | translate }}</label>
+        <input class="input" [(ngModel)]="inviteName" name="inviteName" />
+      </div>
+      <div>
+        <label class="label">{{ 'admin.users.role' | translate }}</label>
+        <select class="input" [(ngModel)]="inviteRole" name="inviteRole">
+          <option *ngFor="let r of roles" [ngValue]="r">{{ 'role.' + r | translate }}</option>
+        </select>
+      </div>
+    </div>
+    <div *ngIf="inviteUnavailable" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+      {{ 'admin.users.fnMissing' | translate }}
+    </div>
+    <div class="mt-5 flex justify-end gap-3">
+      <button type="button" class="btn-secondary" (click)="inviteOpen = false">{{ 'common.cancel' | translate }}</button>
+      <button type="button" class="btn-primary" (click)="invite()" [disabled]="inviting || !inviteEmail">
+        {{ inviting ? ('common.saving' | translate) : ('admin.users.sendInvite' | translate) }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Buscador -->
+  <div class="mb-4">
+    <input class="input max-w-sm" [(ngModel)]="search" name="search"
+           [placeholder]="'admin.users.search' | translate" />
+  </div>
+
+  <p *ngIf="loading" class="text-sm text-gray-500">{{ 'common.loading' | translate }}</p>
+
+  <div *ngIf="!loading" class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+        <tr>
+          <th class="px-4 py-3">{{ 'contacts.name' | translate }}</th>
+          <th class="px-4 py-3">{{ 'contact.email' | translate }}</th>
+          <th class="px-4 py-3">{{ 'admin.users.role' | translate }}</th>
+          <th class="px-4 py-3">{{ 'common.status' | translate }}</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <tr *ngFor="let u of filtered" [class.opacity-60]="u.is_active === false">
+          <td class="px-4 py-3">
+            <span class="font-medium text-gray-900">{{ u.full_name || '—' }}</span>
+            <span *ngIf="u.id === myId" class="ml-2 badge bg-brand-100 text-brand-700">{{ 'admin.users.you' | translate }}</span>
+          </td>
+          <td class="px-4 py-3 text-gray-600">{{ u.email }}</td>
+          <td class="px-4 py-3">
+            <select class="input !py-1 !text-xs" [ngModel]="u.role" name="role-{{ u.id }}"
+                    (ngModelChange)="changeRole(u, $event)"
+                    [disabled]="!isSuperAdmin || busyId === u.id || u.id === myId">
+              <option *ngFor="let r of roles" [ngValue]="r">{{ 'role.' + r | translate }}</option>
+            </select>
+          </td>
+          <td class="px-4 py-3">
+            <span class="badge" [ngClass]="u.is_active === false ? 'bg-gray-100 text-gray-500' : 'bg-accent-100 text-accent-700'">
+              {{ (u.is_active === false ? 'admin.users.inactive' : 'admin.users.active') | translate }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right">
+            <button *ngIf="isSuperAdmin && u.id !== myId" type="button" (click)="toggleActive(u)" [disabled]="busyId === u.id"
+                    class="rounded border border-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+              {{ (u.is_active === false ? 'admin.users.activate' : 'admin.users.deactivate') | translate }}
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="!filtered.length">
+          <td colspan="5" class="px-4 py-6 text-center text-gray-500">{{ 'common.noResults' | translate }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="mt-4 text-xs text-gray-500">{{ 'admin.users.guardHint' | translate }}</p>
+</section>

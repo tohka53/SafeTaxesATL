@@ -4,9 +4,8 @@
     class="fixed inset-y-0 left-0 z-40 w-64 transform border-r border-gray-200 bg-white transition-transform md:static md:translate-x-0"
     [class.-translate-x-full]="!sidebarOpen"
   >
-    <div class="flex h-16 items-center gap-2 border-b border-gray-200 px-5">
-      <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-sm font-extrabold text-white">{{ brandInitials }}</span>
-      <span class="font-extrabold tracking-tight text-brand-600">{{ brandName }}</span>
+    <div class="flex h-16 items-center border-b border-gray-200 px-5">
+      <img src="assets/img/logo.png" [alt]="brandName" width="286" height="93" class="h-8 w-auto" />
     </div>
 
     <nav class="flex flex-col gap-1 p-3" (click)="sidebarOpen = false">
@@ -25,6 +24,10 @@
       <a routerLink="/client/profile" routerLinkActive="bg-brand-50 text-brand-700"
          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
         <span>👤</span> {{ 'nav.profile' | translate }}
+      </a>
+      <a routerLink="/auth/reset" routerLinkActive="bg-brand-50 text-brand-700"
+         class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+        <span>🔑</span> {{ 'nav.changePassword' | translate }}
       </a>
 
       <ng-container *ngIf="auth.profile$ | async as p">
@@ -46,9 +49,36 @@
              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
             <span>🧩</span> {{ 'nav2.formBuilder' | translate }}
           </a>
+          <a routerLink="/preparer/chat" routerLinkActive="bg-brand-50 text-brand-700"
+             class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+            <span>💬</span> {{ 'nav2.chat' | translate }}
+          </a>
           <a *ngIf="isAdmin(p.role)" routerLink="/preparer/leads" routerLinkActive="bg-brand-50 text-brand-700"
              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
             <span>📥</span> {{ 'nav2.external' | translate }}
+          </a>
+        </ng-container>
+
+        <!-- Administración del sitio -->
+        <ng-container *ngIf="isAdmin(p.role)">
+          <div class="mt-4 px-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
+            {{ 'nav2.adminGroup' | translate }}
+          </div>
+          <a routerLink="/preparer/settings" routerLinkActive="bg-brand-50 text-brand-700"
+             class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+            <span>🏢</span> {{ 'nav2.company' | translate }}
+          </a>
+          <a routerLink="/preparer/reviews" routerLinkActive="bg-brand-50 text-brand-700"
+             class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+            <span>💬</span> {{ 'nav2.reviews' | translate }}
+          </a>
+          <a routerLink="/preparer/chat-kb" routerLinkActive="bg-brand-50 text-brand-700"
+             class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+            <span>🤖</span> {{ 'nav2.chatKb' | translate }}
+          </a>
+          <a routerLink="/preparer/users" routerLinkActive="bg-brand-50 text-brand-700"
+             class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">
+            <span>🛡️</span> {{ 'nav2.users' | translate }}
           </a>
         </ng-container>
       </ng-container>
@@ -64,7 +94,7 @@
       <button type="button" (click)="sidebarOpen = !sidebarOpen" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 md:hidden" aria-label="menu">
         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
-      <span class="hidden text-sm font-semibold text-gray-500 md:block">{{ brandName }}</span>
+      <span class="hidden text-sm font-semibold text-gray-500 md:block">{{ brandShortName }}</span>
       <div class="flex items-center gap-3">
         <app-language-switcher></app-language-switcher>
         <div class="hidden text-right sm:block" *ngIf="auth.profile$ | async as p">

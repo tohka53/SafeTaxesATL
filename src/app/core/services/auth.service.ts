@@ -4,8 +4,31 @@ import { AuthSession } from '@supabase/supabase-js';
 
 import { SupabaseService } from './supabase.service';
 import { Profile } from '@core/models/profile.model';
-import { UserRole } from '@core/models/user-role.enum';
+import { UserRole, isStaffRole } from '@core/models/user-role.enum';
 import { environment } from '@env/environment';
+
+/**
+ * A dónde devuelven los correos de Supabase (confirmación y restablecimiento).
+ *
+ * Usamos el origen real del navegador y NO `environment.siteUrl`: el mismo
+ * bundle de producción se sirve desde safetaxesatl.vercel.app, desde las URLs
+ * de preview de Vercel y desde localhost cuando se prueba el build. Con un
+ * valor fijo, quien pide el enlace desde una de esas otras direcciones acaba
+ * aterrizando en otra distinta — y si es una preview, en una donde su sesión de
+ * recuperación no vale.
+ *
+ * `environment.siteUrl` queda de red de seguridad para cuando no hay `window`.
+ *
+ * IMPORTANTE: cada origen que se use tiene que estar en Supabase →
+ * Authentication → URL Configuration → Redirect URLs, o Supabase lo ignora y
+ * manda al Site URL del proyecto.
+ */
+function redirectBase(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+  return environment.siteUrl;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -73,7 +96,7 @@ export class AuthService {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${environment.siteUrl}/auth/login`
+        emailRedirectTo: `${redirectBase()}/auth/login`
       }
     });
     if (error) {
@@ -95,6 +118,35 @@ export class AuthService {
     }
 
     return { needsConfirmation: !data.session };
+  }
+
+  /**
+   * Envía el correo de restablecimiento. Supabase manda un enlace de un solo
+   * uso que devuelve al usuario a /auth/reset con una sesión de recuperación
+   * ya iniciada (detectSessionInUrl está activo en SupabaseService).
+   *
+   * No distingue entre "correo existe" y "no existe": responder distinto
+   * permitiría averiguar qué correos están registrados.
+   */
+  async sendPasswordReset(email: string): Promise<void> {
+    const { error } = await this.sb.client.auth.resetPasswordForEmail(
+      email.trim().toLowerCase(),
+      { redirectTo: `${redirectBase()}/auth/reset` }
+    );
+    if (error) {
+      throw error;
+    }
+  }
+
+  /** Cambia la contraseña de la sesión activa (recuperación o sesión normal). */
+  async updatePassword(newPassword: string): Promise<void> {
+    const { error } = await this.sb.client.auth.updateUser({
+      password: newPassword
+    });
+    if (error) {
+      throw error;
+    }
+    await this.refreshProfile();
   }
 
   async signOut(): Promise<void> {
@@ -125,8 +177,6 @@ export class AuthService {
 
   /** Convenience: the landing route to send a user to after login. */
   homeRouteForRole(role: UserRole | null): string {
-    return role === UserRole.Preparer || role === UserRole.Admin
-      ? '/preparer'
-      : '/client';
+    return isStaffRole(role) ? '/preparer' : '/client';
   }
 }

@@ -5,7 +5,9 @@ import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from '@core/services/auth.service';
 import { TaxFormService } from '@core/services/tax-form.service';
 import { FormDefService } from '@core/services/form-def.service';
+import { LeadService } from '@core/services/lead.service';
 import { PdfService } from '@core/services/pdf.service';
+import { Lead } from '@core/models/lead.model';
 import { FormStatus, TaxForm } from '@core/models/tax-form.model';
 import { CLIENT_PROFILE_FORM_DEF, FormDef } from '@core/models/form-def.model';
 import { encodeId } from '@core/utils/crypto-id';
@@ -22,11 +24,14 @@ export class FormsComponent implements OnInit {
   loading = true;
   grouped: Record<number, TaxForm[]> = {};
   years: number[] = [];
+  /** Lo que envió desde la web pública, ya atado a su cuenta. */
+  submissions: Lead[] = [];
 
   constructor(
     private readonly auth: AuthService,
     private readonly taxForms: TaxFormService,
     private readonly formDefs: FormDefService,
+    private readonly leads: LeadService,
     private readonly pdf: PdfService,
     private readonly router: Router,
     public readonly translate: TranslateService
@@ -50,9 +55,17 @@ export class FormsComponent implements OnInit {
         .sort((a, b) => b - a);
     } catch (e) {
       console.warn('forms load', e);
-    } finally {
-      this.loading = false;
     }
+
+    // Aparte del try de arriba: si la columna todavía no existe (falta correr
+    // migration-form-submissions.sql) el resto de la página tiene que verse igual.
+    try {
+      this.submissions = await this.leads.listMine(uid);
+    } catch (e) {
+      console.warn('submissions load', e);
+    }
+
+    this.loading = false;
   }
 
   private get lang(): string {

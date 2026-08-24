@@ -1,0 +1,51 @@
+<section class="bg-gradient-to-br from-brand-700 to-brand-800">
+  <div class="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+    <h1 class="text-4xl font-extrabold tracking-tight text-white">{{ 'services.title' | translate }}</h1>
+    <p class="mt-4 max-w-2xl text-lg text-brand-50">{{ 'services.lead' | translate }}</p>
+  </div>
+</section>
+
+<section class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+  <div class="space-y-10">
+    <article *ngFor="let s of services" [id]="s.key" class="card scroll-mt-24">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+        <img [src]="s.img" [alt]="'landing.svc.' + s.key + '.title' | translate" width="500" height="300"
+             class="h-40 w-full flex-none rounded-lg object-cover sm:h-28 sm:w-48" loading="lazy" />
+        <div class="min-w-0">
+          <h2 class="text-xl font-extrabold text-gray-900">{{ 'landing.svc.' + s.key + '.title' | translate }}</h2>
+          <p class="mt-1 text-gray-600">{{ 'landing.svc.' + s.key + '.desc' | translate }}</p>
+        </div>
+      </div>
+
+      <ul class="mt-6 space-y-3 border-t border-gray-100 pt-6">
+        <li *ngFor="let p of s.points" class="flex gap-3 text-sm">
+          <span class="mt-0.5 text-accent-600" aria-hidden="true">✔</span>
+          <div>
+            <span class="font-semibold text-gray-900">{{ 'services.' + s.key + '.' + p + '.title' | translate }}</span>
+            <span class="text-gray-600"> — {{ 'services.' + s.key + '.' + p + '.desc' | translate }}</span>
+          </div>
+        </li>
+      </ul>
+
+      <div *ngIf="s.forms.length" class="mt-6 rounded-lg bg-gray-50 p-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ 'services.relatedForms' | translate }}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <a *ngFor="let f of s.forms" [routerLink]="['/formulario', f.id]"
+             class="rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50">
+            {{ f.labelKey | translate }} →
+          </a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="mt-12 rounded-xl border-l-4 border-amber-400 bg-amber-50 p-5">
+    <h2 class="font-bold text-amber-900">{{ 'landing.protocolTitle' | translate }}</h2>
+    <p class="mt-2 text-sm text-amber-800">{{ 'landing.protocolBody' | translate: { weeks: biz.documentsLeadWeeks } }}</p>
+  </div>
+
+  <div class="mt-8 flex flex-wrap gap-3">
+    <a routerLink="/formulario" class="btn-primary">{{ 'landing.ctaPrimary' | translate }}</a>
+    <a [href]="'tel:' + biz.phoneHref" class="btn-secondary">{{ 'landing.callUs' | translate }} {{ biz.phone }}</a>
+  </div>
+</section>

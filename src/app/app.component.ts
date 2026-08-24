@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 import { initFlowbite } from 'flowbite';
 
 import { environment } from '@env/environment';
+import { SettingsService } from '@core/services/settings.service';
 
 @Component({
   selector: 'app-root',
@@ -20,7 +21,8 @@ export class AppComponent implements OnInit {
     private readonly translate: TranslateService,
     private readonly router: Router,
     private readonly title: Title,
-    private readonly meta: Meta
+    private readonly meta: Meta,
+    private readonly settings: SettingsService
   ) {
     const saved =
       (typeof localStorage !== 'undefined' && localStorage.getItem('lang')) ||
@@ -28,15 +30,26 @@ export class AppComponent implements OnInit {
     this.translate.addLangs(['en', 'es']);
     this.translate.setDefaultLang('en');
     this.translate.use(saved);
+
+    // El <html lang> tiene que seguir al idioma real de la página: de él
+    // dependen el lector de pantalla, la partición de palabras y el aviso de
+    // traducir del navegador. Importa sobre todo en /formispa, que existe
+    // justamente para atender en español.
+    this.translate.onLangChange.subscribe((e) => {
+      document.documentElement.lang = e.lang;
+    });
+    document.documentElement.lang = this.translate.currentLang || saved;
   }
 
   ngOnInit(): void {
     // Brand name/tab title come from environment.brandName so a re-branded
     // deploy for another location doesn't need to touch index.html.
-    this.title.setTitle(`${environment.brandName} — CRM`);
+    // Los datos ya vienen resueltos por el APP_INITIALIZER de SettingsService.
+    const biz = this.settings.biz;
+    this.title.setTitle(biz.brandName);
     this.meta.updateTag({
       name: 'description',
-      content: `${environment.brandName} — Preparación de impuestos USA. Portal de clientes y CRM interno.`
+      content: `${biz.brandName} — ${biz.addressLine1}, ${biz.addressLine2}. Income taxes, bookkeeping, payroll and notary. Client portal and secure online forms.`
     });
 
     // Flowbite needs to re-scan the DOM for interactive widgets after each

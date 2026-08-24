@@ -54,4 +54,33 @@
       </table>
     </div>
   </div>
+
+  <!-- Envíos hechos desde la web pública (/formsc, /formulario/:type…). No son
+       borradores: son un registro de lo que ya mandó, y no se editan. -->
+  <div *ngIf="!loading && submissions.length" class="mt-10">
+    <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-gray-500">{{ 'client.mySubmissions' | translate }}</h2>
+    <p class="mb-3 text-sm text-gray-500">{{ 'client.mySubmissionsHelp' | translate }}</p>
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500">
+          <tr>
+            <th class="px-4 py-3">{{ 'ext.received' | translate }}</th>
+            <th class="px-4 py-3">{{ 'nav2.forms' | translate }}</th>
+            <th class="px-4 py-3">{{ 'common.year' | translate }}</th>
+            <th class="px-4 py-3">{{ 'common.status' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let s of submissions" class="hover:bg-gray-50">
+            <td class="px-4 py-3 text-gray-500">{{ s.created_at | date: 'short' }}</td>
+            <td class="px-4 py-3 font-medium text-gray-900">{{ defTitle(s.form_type) }}</td>
+            <td class="px-4 py-3 text-gray-600">{{ s.tax_year || '—' }}</td>
+            <td class="px-4 py-3">
+              <span class="badge bg-green-100 text-green-700">{{ 'common.submitted' | translate }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </section>

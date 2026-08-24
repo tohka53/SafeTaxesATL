@@ -1,11 +1,20 @@
 {
   "app": {
-    "tagline": "Preparación de impuestos confiable"
+    "tagline": "La forma más fácil de hacer sus taxes"
+  },
+  "biz": {
+    "professionalServices": "Servicios Profesionales",
+    "monFri": "Lun – Vie",
+    "sat": "Sáb",
+    "sun": "Dom",
+    "closed": "Cerrado",
+    "fax": "Fax"
   },
   "nav": {
     "home": "Inicio",
+    "about": "Nosotros",
     "services": "Servicios",
-    "contact": "Contáctenos",
+    "contact": "Contacto",
     "login": "Iniciar sesión",
     "register": "Registrarse",
     "logout": "Cerrar sesión",
@@ -14,7 +23,8 @@
     "myForms": "Mis formularios",
     "profile": "Mi perfil",
     "taxStatus": "Estado de taxes",
-    "newForm": "Nuevo formulario"
+    "newForm": "Nuevo formulario",
+    "changePassword": "Cambiar contraseña"
   },
   "common": {
     "save": "Guardar",
@@ -49,34 +59,331 @@
     "updatedAt": "Actualizado"
   },
   "landing": {
-    "heroTitle": "Sus impuestos, en buenas manos",
-    "heroSubtitle": "Declaramos sus taxes de forma rápida, segura y al máximo reembolso. Servicio en español e inglés.",
-    "ctaPrimary": "Empezar mi declaración",
+    "heroTitle": "La forma más fácil de hacer sus taxes",
+    "heroSubtitle": "Impuestos personales y de negocio, contabilidad, nómina y notaría — con un equipo que lleva décadas haciéndolo en Boston. Atención en español e inglés.",
+    "heroBadge": "Boston, MA · Impuestos · Contabilidad · Nómina · Notaría",
+    "ctaPrimary": "Llenar mis formularios",
     "ctaSecondary": "Contáctenos",
-    "servicesTitle": "Nuestros servicios",
-    "service1Title": "Declaración individual",
-    "service1Desc": "Preparación de su 1040 con todas las deducciones a las que tiene derecho.",
-    "service2Title": "ITIN y dependientes",
-    "service2Desc": "Tramitamos su ITIN y reclamamos a sus dependientes correctamente.",
-    "service3Title": "Negocios y self-employed",
-    "service3Desc": "Schedule C, 1099 y planeación para trabajadores independientes.",
-    "stepsTitle": "Cómo funciona",
-    "step1": "Llene el formulario en línea",
-    "step2": "Subimos y revisamos su información",
-    "step3": "Preparamos y presentamos su declaración",
-    "trustTitle": "Por qué confiar en nosotros",
-    "trust1": "Datos protegidos y confidenciales",
-    "trust2": "Atención bilingüe",
-    "trust3": "Seguimiento de su proceso en línea"
+    "callUs": "Llámenos:",
+    "seasonTitle": "Estamos declarando ingresos {{year}}",
+    "seasonOpen": "La temporada de taxes abre el {{date}}",
+    "statYears": "Años de experiencia",
+    "statClients": "Clientes atendidos",
+    "statBilingual": "Atención bilingüe",
+    "visitUs": "Visite nuestra oficina",
+    "officePhotoAlt": "Nuestra oficina",
+    "servicesTitle": "Lo que ofrecemos",
+    "servicesSubtitle": "Todo lo que una persona o un negocio pequeño necesita para estar en orden con el IRS y el estado, en una sola oficina.",
+    "seeMore": "Ver más",
+    "svc": {
+      "taxes": {
+        "title": "Impuestos",
+        "desc": "Impuestos personales y de negocio, preparados y presentados electrónicamente."
+      },
+      "bookkeeping": {
+        "title": "Contabilidad",
+        "desc": "Llevamos la contabilidad de su negocio con la frecuencia que a usted le sirva."
+      },
+      "payroll": {
+        "title": "Nómina",
+        "desc": "Su nómina segura y a tiempo, con las declaraciones que la acompañan."
+      },
+      "notary": {
+        "title": "Notaría",
+        "desc": "Notario público en la oficina, incluidos documentos en español."
+      }
+    },
+    "whyTitle": "Por qué elegirnos",
+    "why": {
+      "experience": {
+        "title": "Más de {{years}} años de experiencia",
+        "desc": "Más de {{years}} años de trabajo contable y fiscal con personas y negocios pequeños."
+      },
+      "fees": {
+        "title": "Tarifas bajas",
+        "desc": "Nuestras tarifas son muy razonables y no hay costos ocultos."
+      },
+      "clients": {
+        "title": "Más de {{clients}} clientes satisfechos",
+        "desc": "Hemos ayudado a más de {{clients}} personas a declarar sus impuestos."
+      },
+      "rules": {
+        "title": "Le explicamos las reglas",
+        "desc": "Le acompañamos por la complejidad de sus taxes para que sepa qué está firmando."
+      },
+      "lowest": {
+        "title": "El impuesto legal más bajo",
+        "desc": "Nos aseguramos de tomar en cuenta todas las deducciones a las que tiene derecho."
+      },
+      "returns": {
+        "title": "Ayuda con su declaración",
+        "desc": "Le ayudamos a entender su declaración y a darle seguimiento hasta el reembolso."
+      }
+    },
+    "stepsTitle": "Cómo trabajamos",
+    "stepsSubtitle": "El mismo proceso para cada cliente, para que nada se pierda en el camino.",
+    "steps": {
+      "step1": {
+        "title": "Llene sus formularios en línea",
+        "desc": "Elija su formulario aquí y complételo. Queda guardado en nuestro sistema al instante — sin imprimir ni escanear."
+      },
+      "step2": {
+        "title": "Envíenos sus documentos",
+        "desc": "Necesitamos todos sus formularios de impuestos {{weeks}} semanas antes de su cita para poder preparar todo a tiempo."
+      },
+      "step3": {
+        "title": "Preparamos su declaración",
+        "desc": "Revisamos su información, aplicamos cada deducción que le corresponde y preparamos la presentación."
+      },
+      "step4": {
+        "title": "Usted revisa, nosotros presentamos",
+        "desc": "Repasamos la declaración con usted, respondemos sus dudas y la presentamos electrónicamente."
+      }
+    },
+    "protocolTitle": "Importante",
+    "protocolBody": "Necesitamos todos sus formularios de impuestos {{weeks}} semanas antes de su cita programada para agilizar el proceso de presentación.",
+    "deliveryTitle": "Cómo hacernos llegar sus documentos",
+    "delivery": {
+      "inPerson": {
+        "title": "En persona",
+        "desc": "{{address}}"
+      },
+      "email": {
+        "title": "Correo electrónico",
+        "desc": "{{email}}"
+      },
+      "fax": {
+        "title": "Fax",
+        "desc": "{{fax}}"
+      },
+      "mail": {
+        "title": "Correo postal",
+        "desc": "{{address}}"
+      }
+    },
+    "linksTitle": "Enlaces útiles",
+    "links": {
+      "rebate": {
+        "title": "Recovery Rebate Credit",
+        "desc": "Verifique si todavía le corresponde un reembolso."
+      },
+      "news": {
+        "title": "Noticias del IRS",
+        "desc": "Manténgase informado con los últimos anuncios del IRS."
+      },
+      "scams": {
+        "title": "Cuidado con las estafas",
+        "desc": "Conozca las señales de alerta antes de contestar esa llamada."
+      }
+    },
+    "reviewsTitle": "Lo que dicen nuestros clientes",
+    "reviews": {
+      "r1": {
+        "text": "Siempre auténtica y le importa que sus clientes queden satisfechos. La recomiendo sin reservas. Viajo lejísimos para asegurarme de que ella se encargue de los impuestos de mi empresa y los personales. No se van a arrepentir, vale la pena.",
+        "author": "Sophia Sophie"
+      },
+      "r2": {
+        "text": "Vengo todos los años. Es muy profesional.",
+        "author": "Royal Blue"
+      },
+      "r3": {
+        "text": "Steffani es muy detallista y apasionada por su trabajo.",
+        "author": "Peter Jukovski"
+      },
+      "r4": {
+        "text": "Este negocio ha sido excelente manejando mis impuestos. Steffanie es minuciosa, eficiente, accesible y muy amable. ¡Definitivamente puede confiarle sus asuntos a Qualitech!",
+        "author": "Amber Martinez"
+      },
+      "r5": {
+        "text": "¡Los mejores!",
+        "author": "Trucking LLC"
+      },
+      "r6": {
+        "text": "Preparación de taxes rápida y eficiente. Precio razonable. Hay parqueo en la calle.",
+        "author": "Bob Kelley"
+      }
+    },
+    "finalCtaTitle": "¿Listo para empezar?",
+    "finalCtaBody": "Llene su formulario en línea y nosotros nos encargamos del resto."
+  },
+  "about": {
+    "title": "Nosotros",
+    "lead": "Le ayudamos a declarar sus impuestos personales y de su negocio pequeño, de la forma menos complicada — desde hace más de {{years}} años.",
+    "p1": "Por más de {{years}} años hemos brindado servicios de impuestos y contabilidad a personas y negocios pequeños en Boston y sus alrededores. Nuestro objetivo es simple: que usted pague el impuesto legal más bajo y reciba todas las deducciones que le corresponden.",
+    "p2": "Tratamos a todos nuestros clientes con la misma atención al detalle, sin importar su situación, y acompañamos a los negocios que empiezan a decidir qué estructura les conviene.",
+    "officePhotoAlt": "Nuestra oficina",
+    "teamTitle": "Nuestro equipo",
+    "team": {
+      "steffani": {
+        "role": "Fundadora y Gerente",
+        "bio": "Fundó el despacho hace más de 26 años, con un título en Contabilidad y formación en sistemas."
+      },
+      "maria": {
+        "role": "Contadora",
+        "bio": "Más de 25 años de experiencia contable, 12 de ellos con nuestro despacho."
+      },
+      "becky": {
+        "role": "Asistente administrativa",
+        "bio": "Reconocida por su atención al detalle y su trato con cada cliente que llega."
+      }
+    },
+    "valuesTitle": "Cómo trabajamos",
+    "values": {
+      "detail": {
+        "title": "La misma atención para todos",
+        "desc": "Cada cliente recibe la misma atención al detalle, sin importar el tamaño de su declaración."
+      },
+      "mentor": {
+        "title": "Guía para negocios nuevos",
+        "desc": "Ayudamos a los emprendedores a decidir la estructura de negocio que realmente les conviene."
+      },
+      "bilingual": {
+        "title": "Español e inglés",
+        "desc": "Servicio completo en ambos idiomas, incluida la notarización de documentos en español."
+      }
+    }
+  },
+  "services": {
+    "title": "Nuestros servicios",
+    "lead": "Impuestos, contabilidad, nómina y notaría — con los formularios de cada servicio disponibles en línea.",
+    "relatedForms": "Formularios de este servicio",
+    "form": {
+      "intake": "Formulario de cliente nuevo",
+      "scheduleC": "Cuenta propia (Schedule C)",
+      "realEstate": "Propietarios de multifamiliares",
+      "daycare": "Deducciones de guardería",
+      "businessIntake": "Negocio nuevo",
+      "payroll": "Alta de nómina de la empresa",
+      "employee": "Alta de empleado"
+    },
+    "taxes": {
+      "personal": {
+        "title": "Impuestos personales",
+        "desc": "su declaración federal y estatal, con todas las deducciones que le corresponden."
+      },
+      "business": {
+        "title": "Declaración del negocio",
+        "desc": "un experto prepara y presenta la declaración de su negocio."
+      },
+      "efile": {
+        "title": "Presentación en línea (e-file)",
+        "desc": "rápido, fácil, exacto y seguro, con nuestro respaldo."
+      }
+    },
+    "bookkeeping": {
+      "outsourced": {
+        "title": "Contabilidad externa accesible",
+        "desc": "trabajamos con negocios pequeños y medianos que quieren quitarse los libros de encima."
+      },
+      "quickbooks": {
+        "title": "Herramientas modernas",
+        "desc": "llevamos sus libros en QuickBooks para que su información quede ordenada y auditable."
+      },
+      "flexible": {
+        "title": "Frecuencia flexible",
+        "desc": "semanal, mensual o trimestral: nos adaptamos a su calendario."
+      }
+    },
+    "payroll": {
+      "affordable": {
+        "title": "Nómina accesible",
+        "desc": "nómina externa para negocios pequeños y medianos."
+      },
+      "onTime": {
+        "title": "Segura y a tiempo",
+        "desc": "su gente cobra en fecha y las declaraciones asociadas salen con ella."
+      },
+      "support": {
+        "title": "Soporte cercano",
+        "desc": "siempre hay un profesional disponible para ayudarle."
+      }
+    },
+    "notary": {
+      "onSite": {
+        "title": "Notario en la oficina",
+        "desc": "sin cita aparte en otro lugar: notarizamos aquí mismo."
+      },
+      "competitive": {
+        "title": "Tarifas competitivas",
+        "desc": "ofrecemos tarifas competitivas en servicios de notaría."
+      },
+      "spanish": {
+        "title": "Documentos en español",
+        "desc": "entendemos documentos extranjeros en español y podemos notarizarlos sin complicaciones."
+      }
+    }
+  },
+  "legal": {
+    "title": "Privacidad y Términos de uso",
+    "lead": "Cómo maneja {{brand}} su información y qué términos aplican al usar este portal.",
+    "privacyTitle": "Política de privacidad",
+    "privacy": {
+      "collect": {
+        "title": "Qué recopilamos",
+        "body": "Recopilamos la información que usted escribe en nuestros formularios (identificación, contacto, ingresos y, cuando el formulario lo requiere, datos bancarios) y el correo electrónico que nos deja para boletines y avisos importantes."
+      },
+      "use": {
+        "title": "Para qué la usamos",
+        "body": "Su información se usa únicamente para preparar, presentar y dar seguimiento a su trabajo de impuestos, contabilidad, nómina o notaría, y para comunicarnos con usted al respecto. {{brand}} no vende sus datos."
+      },
+      "security": {
+        "title": "Seguridad",
+        "body": "Toda la comunicación con este sitio viaja sobre SSL y el acceso a sus registros está restringido al personal autorizado. Mantenemos procedimientos razonables de seguridad para proteger la confidencialidad, aunque ninguna transmisión por internet puede garantizarse como completamente segura."
+      },
+      "sharing": {
+        "title": "Con quién la compartimos",
+        "body": "Compartimos su información solo con las autoridades fiscales que intervienen en su declaración y con los proveedores estrictamente necesarios para prestarle el servicio. Nunca la compartimos con fines publicitarios."
+      },
+      "retention": {
+        "title": "Acceso y conservación",
+        "body": "Conservamos sus registros durante el tiempo que exigen las reglas fiscales aplicables. Puede solicitar una copia de sus datos, o pedir que los corrijamos, escribiendo a {{email}}."
+      }
+    },
+    "termsTitle": "Términos de uso",
+    "terms": {
+      "acceptance": {
+        "title": "Aceptación",
+        "body": "Al usar este sitio y este portal usted acepta estos términos. Si no está de acuerdo con ellos, por favor no utilice el sitio."
+      },
+      "use": {
+        "title": "Uso del portal",
+        "body": "El portal es para que usted envíe su propia información y siga el estado de su trámite. Usted es responsable de mantener su contraseña en secreto y de la exactitud de lo que envía."
+      },
+      "misuse": {
+        "title": "Uso indebido",
+        "body": "Las herramientas de comunicación de este sitio no pueden usarse para spam, cadenas ni mensajes no solicitados. Usted acepta defender e indemnizar a {{brand}} frente a reclamos derivados del uso indebido del sitio o del incumplimiento de estos términos."
+      },
+      "liability": {
+        "title": "Garantías y responsabilidad",
+        "body": "El sitio se ofrece \"tal cual\", sin garantías de ningún tipo. En la medida permitida por la ley, nuestra responsabilidad derivada del uso del sitio es limitada."
+      },
+      "thirdParty": {
+        "title": "Enlaces a terceros",
+        "body": "Enlazamos a sitios de terceros como irs.gov por conveniencia suya. No somos responsables de su contenido ni de su disponibilidad."
+      },
+      "changes": {
+        "title": "Cambios",
+        "body": "Estas políticas pueden cambiar en cualquier momento. La versión publicada en esta página es la vigente."
+      }
+    },
+    "portalNote": "Los documentos que usted sube y los formularios que envía se guardan con seguridad a nivel de fila: solo usted y el personal autorizado de esta oficina pueden leerlos.",
+    "questions": "¿Dudas sobre esta política? Contáctenos:"
   },
   "contact": {
     "title": "Contáctenos",
-    "subtitle": "Envíenos sus datos y le responderemos a la brevedad.",
+    "subtitle": "Llámenos, escríbanos o envíenos sus datos y le responderemos a la brevedad.",
+    "officeTitle": "Nuestra oficina",
+    "addressLabel": "Dirección",
+    "hoursTitle": "Horario de atención",
+    "mapTitle": "Mapa de nuestra oficina",
     "name": "Nombre completo",
     "email": "Correo electrónico",
     "phone": "Teléfono",
+    "service": "¿En qué podemos ayudarle?",
+    "servicePick": "Seleccione un servicio",
     "message": "Mensaje",
     "send": "Enviar mensaje",
+    "privacyNote": "Usamos estos datos únicamente para responder su consulta. Vea nuestra página de Privacidad y Términos de uso.",
     "success": "¡Gracias! Hemos recibido su mensaje. Se descargó una copia en su dispositivo.",
     "downloadCopy": "Descargar copia"
   },
@@ -95,12 +402,46 @@
     "confirmEmail": "Le enviamos un correo de confirmación. Revise su bandeja para activar la cuenta.",
     "invalidCredentials": "Correo o contraseña incorrectos.",
     "genericError": "Ocurrió un error. Intente de nuevo.",
-    "minPassword": "La contraseña debe tener al menos 6 caracteres."
+    "minPassword": "La contraseña debe tener al menos {{n}} caracteres.",
+    "forgotLink": "¿Olvidó su contraseña?",
+    "forgotTitle": "Recupere su contraseña",
+    "forgotSubtitle": "Escriba su correo y le enviamos un enlace para poner una nueva.",
+    "forgotSend": "Enviarme el enlace",
+    "forgotSent": "Si {{email}} tiene cuenta con nosotros, el enlace ya va en camino.",
+    "forgotSentHint": "El enlace sirve una sola vez y vence en menos de una hora. Revise la carpeta de spam si no lo ve.",
+    "forgotNoEmail": "¿No le llegó nada después de unos minutos? Llámenos:",
+    "forgotResend": "Enviarlo de nuevo",
+    "backToLogin": "Volver a iniciar sesión",
+    "forgotError": {
+      "rate": "Demasiados intentos. Espere un minuto antes de pedir otro enlace.",
+      "generic": "No se pudo enviar el enlace. Inténtelo de nuevo."
+    },
+    "resetTitle": "Contraseña nueva",
+    "resetSubtitle": "Elija una contraseña que no haya usado aquí antes.",
+    "newPassword": "Contraseña nueva",
+    "confirmPassword": "Repita la contraseña",
+    "passwordMismatch": "Las dos contraseñas no coinciden.",
+    "resetSave": "Guardar contraseña",
+    "resetDone": "Su contraseña quedó cambiada. Ya puede usarla.",
+    "resetContinue": "Ir a mi cuenta",
+    "resetNoLinkTitle": "Esta página necesita el enlace de su correo.",
+    "resetNoLinkBody": "Abra el mensaje más reciente que le enviamos. Si ya venció o lo usó una vez, pida uno nuevo.",
+    "resetAskAgain": "Enviarme un enlace nuevo",
+    "resetError": {
+      "same": "Esa es la contraseña que ya tenía. Elija una distinta.",
+      "expired": "El enlace venció. Pida uno nuevo.",
+      "generic": "No se pudo cambiar la contraseña. Inténtelo de nuevo."
+    }
   },
   "form": {
     "title": "Formulario de impuestos",
-    "publicTitle": "Comience su declaración",
-    "publicSubtitle": "Llene sus datos. Se enviará una copia por correo y se descargará un PDF en su dispositivo.",
+    "publicTitle": "Nuestros formularios",
+    "publicSubtitle": "Elija su formulario y llénelo en línea. Queda guardado en nuestro sistema y se descarga una copia en PDF en su dispositivo.",
+    "groupTaxes": "Formularios de impuestos",
+    "groupPayroll": "Formularios de nómina",
+    "idUploadTitle": "Cómo enviarnos su identificación",
+    "idUploadBody": "Cree su cuenta de cliente para subir su identificación y documentos de respaldo de forma segura — quedan adjuntos a su expediente. También puede enviárnoslos por correo si lo prefiere.",
+    "idUploadCta": "Crear mi cuenta",
     "personalInfo": "Información personal",
     "taxYear": "Año fiscal",
     "fullName": "Nombre completo",
@@ -116,15 +457,15 @@
     "bankSection": "Información bancaria (banco de EE. UU.)",
     "bankName": "Nombre del banco",
     "accountNumber": "Número de cuenta",
-    "routingNumber": "Número de ruta (routing)",
+    "routingNumber": "Número de ruta",
     "workSection": "Trabajo e ingresos",
     "employer": "Empleador",
     "incomeRange": "Rango de ingresos",
-    "filingStatus": "Estado civil tributario",
+    "filingStatus": "Estado civil fiscal",
     "dependents": "Número de dependientes",
     "notes": "Notas adicionales",
-    "autofillNote": "Cargamos sus datos del perfil. Puede editarlos antes de guardar.",
-    "lockedNote": "Este formulario ya fue enviado y no se puede editar.",
+    "autofillNote": "Cargamos los datos de su perfil. Puede editarlos antes de guardar.",
+    "lockedNote": "Este formulario ya fue enviado y no puede editarse.",
     "savedDraft": "Borrador guardado.",
     "submittedOk": "Formulario enviado correctamente.",
     "selectYear": "Seleccione el año",
@@ -140,17 +481,17 @@
     "gt_150k": "Más de $150,000"
   },
   "filing": {
-    "single": "Soltero/a",
-    "married_joint": "Casado/a declarando en conjunto",
-    "married_separate": "Casado/a declarando por separado",
-    "head_of_household": "Jefe/a de familia",
-    "widow": "Viudo/a con dependiente"
+    "single": "Soltero(a)",
+    "married_joint": "Casado(a) declarando en conjunto",
+    "married_separate": "Casado(a) declarando por separado",
+    "head_of_household": "Jefe(a) de familia",
+    "widow": "Viudo(a) calificado(a)"
   },
   "process": {
     "title": "Estado de su proceso",
     "received": "Recibido",
     "in_review": "En revisión",
-    "preparing": "Preparando",
+    "preparing": "En preparación",
     "ready_for_review": "Listo para su revisión",
     "filed": "Presentado",
     "completed": "Completado",
@@ -164,11 +505,12 @@
   "role": {
     "client": "Cliente",
     "preparer": "Preparador",
-    "admin": "Administrador"
+    "admin": "Administrador",
+    "super_admin": "Super administrador"
   },
   "client": {
-    "welcome": "Bienvenido/a",
-    "dashboardSubtitle": "Resumen de su actividad y proceso de impuestos.",
+    "welcome": "Bienvenido",
+    "dashboardSubtitle": "Resumen de su actividad y su proceso de impuestos.",
     "currentYear": "Proceso del año actual",
     "myFormsTitle": "Mis formularios",
     "myFormsEmpty": "Aún no tiene formularios. Comience uno nuevo.",
@@ -176,7 +518,9 @@
     "myDocsEmpty": "Todavía no hay documentos disponibles.",
     "profileTitle": "Mi perfil",
     "profileSaved": "Perfil guardado correctamente.",
-    "startForm": "Comenzar formulario"
+    "startForm": "Comenzar formulario",
+    "mySubmissions": "Formularios que envió desde la web",
+    "mySubmissionsHelp": "El registro de lo que ha mandado. No son borradores y no se editan — si algo cambió, envíe uno nuevo."
   },
   "preparer": {
     "clientsTitle": "Clientes",
@@ -186,7 +530,7 @@
     "personalData": "Datos personales",
     "formsByYear": "Formularios por año",
     "noForms": "Este cliente no tiene formularios.",
-    "uploadTitle": "Cargar documento de taxes",
+    "uploadTitle": "Cargar documento de impuestos",
     "uploadSubtitle": "Suba el documento final para que el cliente pueda verlo.",
     "selectFile": "Seleccionar archivo",
     "uploadFor": "Cargar para el año",
@@ -198,14 +542,245 @@
     "forms": "formularios"
   },
   "security": {
+    "title": "Seguridad",
     "notice": "Sus datos (SSN, cuenta bancaria) se transmiten de forma segura y solo el personal autorizado puede verlos."
   },
-  "nav2": { "forms": "Formularios", "external": "Formularios externos", "contacts": "Contactos", "templates": "Plantillas", "formBuilder": "Constructor de formularios" },
+  "admin": {
+    "settings": {
+      "title": "Datos de la empresa",
+      "subtitle": "Dirección, teléfono, horario y año fiscal. Todo lo que muestra el sitio público, los correos y el membrete de los PDF sale de aquí.",
+      "notInDb": "Estos valores todavía vienen del código (environment.ts). Corre supabase/migration-admin-modules.sql y guarda una vez para que queden en la base de datos.",
+      "saved": "Guardado. El sitio ya muestra los datos nuevos.",
+      "brand": "Marca",
+      "brandName": "Nombre completo",
+      "brandShort": "Nombre corto",
+      "brandInitials": "Iniciales",
+      "logoHint": "El logo es el archivo src/assets/img/logo.png — reemplázalo para cambiarlo.",
+      "contact": "Contacto",
+      "address1": "Dirección",
+      "address2": "Ciudad, estado y código postal",
+      "mapQuery": "Búsqueda del mapa",
+      "mapHint": "Lo que se le manda a Google Maps para el mapa de la página de contacto.",
+      "phoneHref": "Enlace de teléfono (tel:)",
+      "whatsapp": "Número de WhatsApp",
+      "messenger": "Enlace de Messenger",
+      "marketingSite": "Sitio web de marketing",
+      "season": "Temporada de impuestos",
+      "taxYear": "Año fiscal que se declara",
+      "taxYearHint": "2025 = declaraciones presentadas durante 2026. Manda el aviso de temporada y el año por defecto de los formularios.",
+      "seasonOpen": "Apertura de la temporada",
+      "seasonHint": "Déjalo vacío para ocultar la franja verde.",
+      "leadWeeks": "Documentos, semanas de antelación",
+      "leadHint": "La regla de \"necesitamos sus formularios N semanas antes de la cita\".",
+      "chat": "Chat",
+      "chatHint": "La burbuja del sitio responde con la base del asistente y, cuando no puede, le pasa la persona a ustedes.",
+      "chatEnabled": "Mostrar la burbuja de chat en el sitio",
+      "chatTimezone": "Zona horaria de la oficina",
+      "chatTzHint": "Decide si el chat aparece abierto. Alguien que escribe desde California a las 8 AM debe ver \"cerrado\" si en Boston son las 11 de la noche.",
+      "chatHours": "Cuándo hay alguien para responder",
+      "day": {
+        "mon": "Lunes",
+        "tue": "Martes",
+        "wed": "Miércoles",
+        "thu": "Jueves",
+        "fri": "Viernes",
+        "sat": "Sábado",
+        "sun": "Domingo"
+      }
+    },
+    "reviews": {
+      "title": "Comentarios",
+      "subtitle": "Las reseñas que salen en la página de inicio. Sólo las administra la oficina: nadie puede publicar desde fuera.",
+      "new": "Nuevo comentario",
+      "author": "Nombre",
+      "roleLabel": "Etiqueta (opcional)",
+      "rating": "Calificación",
+      "textEs": "Texto (español)",
+      "textEn": "Texto (inglés)",
+      "langHint": "Si llenas sólo un idioma, ese texto se muestra en ambos.",
+      "published": "Publicado",
+      "hidden": "Oculto",
+      "publish": "Publicar",
+      "hide": "Ocultar",
+      "empty": "Todavía no hay comentarios. Los del sitio anterior los carga la migración SQL.",
+      "deleteHint": "Para borrar un comentario, ocúltalo primero — así no se pierde por un clic accidental."
+    },
+    "users": {
+      "title": "Usuarios",
+      "subtitle": "Quién puede entrar y con qué rol. Sólo un super administrador puede cambiar roles.",
+      "readOnly": "Puedes ver la lista, pero sólo un super administrador puede cambiar roles o desactivar cuentas.",
+      "invite": "Invitar usuario",
+      "sendInvite": "Enviar invitación",
+      "role": "Rol",
+      "search": "Buscar por nombre, correo o rol",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "activate": "Activar",
+      "deactivate": "Desactivar",
+      "you": "tú",
+      "roleChanged": "Rol actualizado.",
+      "invited": "Invitación enviada.",
+      "fnMissing": "La Edge Function admin-users todavía no está desplegada, así que no se pueden enviar invitaciones desde aquí. Despliega supabase/functions/admin-users, o pídele a la persona que se registre normalmente y luego asígnale el rol desde esta pantalla.",
+      "guardHint": "La regla se aplica en la base de datos: un trigger rechaza cualquier cambio de rol que no venga de un super administrador."
+    }
+  },
+  "chat": {
+    "title": "Dudas sobre sus taxes",
+    "statusOpen": "Estamos abiertos — hay quien responda",
+    "statusClosed": "Fuera de horario — sigo respondiendo aquí",
+    "greeting": "¡Hola! Pregúnteme sobre formularios, documentos, citas o cómo es el proceso. Respondo a cualquier hora, y si no puedo ayudarle le paso la pregunta a la oficina.",
+    "placeholder": "Escriba su pregunta…",
+    "send": "Enviar",
+    "suggestions": "Preguntas frecuentes:",
+    "talkToPerson": "Hablar con una persona",
+    "inQueue": "Esperando a la oficina",
+    "signIn": "Iniciar sesión",
+    "fromStaff": "Qualitech",
+    "signInNudge": "Consejo: si inicia sesión, sus preguntas quedan pegadas a su expediente y su preparador ve el contexto — además puede subir documentos de forma segura.",
+    "noAnswer": "No tengo una respuesta confiable para eso, y prefiero no adivinar con sus impuestos.",
+    "offerHumanOpen": "Ahora mismo hay alguien en la oficina. Toque \"Hablar con una persona\" y seguimos por aquí.",
+    "offerHumanClosed": "No pude pasarlo automáticamente. Toque \"Hablar con una persona\" para dejarnos sus datos, o llame al {{phone}} en horario de oficina.",
+    "handoffOpen": "Ya se lo pasé a la oficina — alguien le responde aquí en un momento. Mientras tanto siga preguntando, que le contesto lo que sepa.",
+    "handoffClosed": "Ya se lo pasé a la oficina. Ahora está cerrada y le responden al abrir el siguiente día hábil. Mientras tanto siga preguntando, que aquí sigo.",
+    "waitingReply": "Su pregunta ya está con la oficina y le responden por aquí. Si es urgente, llame al {{phone}}.",
+    "contactIntroOpen": "Déjenos sus datos para responderle aquí y darle seguimiento si se cierra el chat.",
+    "contactIntroClosed": "Déjenos sus datos y le respondemos en cuanto abra la oficina.",
+    "contactSend": "Enviar",
+    "contactRequired": "Necesitamos su nombre y un correo o un teléfono.",
+    "contactSaved": "Gracias — tenemos sus datos y le respondemos.",
+    "sendError": "No se pudo enviar el mensaje. Inténtelo de nuevo.",
+    "unavailable": "El chat no está disponible en este momento. Llámenos o use la página de contacto.",
+    "disclaimer": "Orientación general, no asesoría fiscal. Para cualquier cosa sobre su declaración le conectamos con un preparador."
+  },
+  "chatAdmin": {
+    "title": "Conversaciones",
+    "subtitle": "Todo lo que llega de la burbuja del sitio y de los clientes dentro del portal, en una sola bandeja.",
+    "pending": "{{n}} en espera",
+    "refresh": "Actualizar",
+    "empty": "Todavía no hay nada.",
+    "pick": "Elija una conversación para leerla.",
+    "showClosed": "Incluir cerradas",
+    "noContact": "No dejó datos de contacto",
+    "afterHours": "fuera de horario",
+    "close": "Cerrar",
+    "reopen": "Reabrir",
+    "reply": "Responder",
+    "replyPlaceholder": "Escriba su respuesta…",
+    "filter": {
+      "all": "Todas",
+      "waiting": "En espera",
+      "public": "Del sitio",
+      "client": "Clientes"
+    },
+    "kind": {
+      "public": "Sitio",
+      "client": "Cliente"
+    },
+    "status": {
+      "bot": "Asistente",
+      "waiting": "En espera",
+      "human": "Con nosotros",
+      "closed": "Cerrada"
+    },
+    "sender": {
+      "visitor": "Visitante",
+      "client": "Cliente",
+      "bot": "Asistente",
+      "staff": "Oficina",
+      "system": "Sistema"
+    }
+  },
+  "chatKb": {
+    "title": "Asistente",
+    "subtitle": "Lo que la burbuja de chat sabe responder.",
+    "howItWorks": "No hay ninguna IA detrás: el asistente sólo repite lo que ustedes escriban aquí. Lo que no esté en esta lista se le pasa a una persona, que es lo prudente tratándose de impuestos.",
+    "new": "Nueva respuesta",
+    "category": "Categoría",
+    "cat": {
+      "general": "General",
+      "forms": "Formularios",
+      "documents": "Documentos",
+      "process": "Proceso",
+      "office": "Oficina"
+    },
+    "questionEs": "Pregunta (español)",
+    "questionEn": "Pregunta (inglés)",
+    "answerEs": "Respuesta (español)",
+    "answerEn": "Respuesta (inglés)",
+    "keywords": "Palabras clave",
+    "keywordsHint": "Palabras que también deben llevar a esta respuesta, separadas por espacios, en minúscula y sin acentos. Pesan más que la propia pregunta.",
+    "active": "Activa",
+    "inactive": "Oculta",
+    "activate": "Activar",
+    "deactivate": "Ocultar",
+    "used": "usada {{n}}×",
+    "empty": "Todavía no hay nada. La migración SQL carga un set inicial.",
+    "deleteHint": "Para borrar una respuesta, ocúltela primero — así no se pierde por un clic accidental."
+  },
+  "upload": {
+    "choose": "Elegir archivo",
+    "uploading": "Subiendo…",
+    "formats": "JPG, PNG o PDF, hasta {{mb}} MB.",
+    "error": {
+      "auth": "Necesitas iniciar sesión para subir documentos de forma segura.",
+      "size": "El archivo pesa más de {{mb}} MB.",
+      "upload": "No se pudo subir el archivo. Inténtalo de nuevo.",
+      "preview": "No se pudo abrir el archivo.",
+      "remove": "No se pudo quitar el archivo."
+    }
+  },
+  "doc": {
+    "sectionTitle": "Documentos obligatorios",
+    "depSectionTitle": "Documentos de {{name}}",
+    "idHint": "Licencia de conducir, ID estatal o pasaporte.",
+    "ssnHint": "Tarjeta de Seguro Social o carta del ITIN.",
+    "depIdHint": "Acta de nacimiento, identificación o pasaporte del dependiente.",
+    "taxpayerId": "Foto de la identificación del contribuyente",
+    "taxpayerSsn": "Tarjeta de Seguro Social del contribuyente",
+    "spouseId": "Foto de la identificación del cónyuge",
+    "spouseSsn": "Tarjeta de Seguro Social del cónyuge",
+    "depId": "Foto de la identificación del dependiente",
+    "depSsn": "Tarjeta de Seguro Social del dependiente",
+    "voidCheck": "Cheque anulado",
+    "voidCheckHint": "Un cheque anulado o una carta del banco con el mismo número de ruta y de cuenta.",
+    "missingTitle": "Faltan estos documentos — el formulario no se puede enviar sin ellos:",
+    "signInTitle": "Puedes enviar el formulario, pero no quedará completo hasta que subas estos documentos desde tu cuenta:",
+    "createAccount": "Crear mi cuenta"
+  },
+  "val": {
+    "email": "Escribe un correo válido.",
+    "ssn": {
+      "length": "El SSN debe tener 9 dígitos.",
+      "invalid": "Ese SSN / ITIN no es un número que el IRS emita."
+    },
+    "routing": {
+      "length": "El número de ruta tiene 9 dígitos.",
+      "checksum": "Ese número de ruta no es válido — revisa los dígitos.",
+      "prefix": "Ningún banco de EE. UU. usa un número de ruta que empiece así."
+    },
+    "account": {
+      "digits": "El número de cuenta sólo puede tener dígitos.",
+      "length": "El número de cuenta tiene entre 4 y 17 dígitos."
+    }
+  },
+  "nav2": {
+    "forms": "Formularios",
+    "external": "Formularios externos",
+    "contacts": "Contactos",
+    "templates": "Plantillas",
+    "formBuilder": "Constructor de formularios",
+    "adminGroup": "Administración",
+    "company": "Datos de la empresa",
+    "reviews": "Comentarios",
+    "users": "Usuarios",
+    "chat": "Conversaciones",
+    "chatKb": "Asistente"
+  },
   "fb": {
     "title": "Constructor de formularios",
-    "subtitle": "Agrega, edita o quita formularios dinámicos y sus campos — sin desplegar código.",
+    "subtitle": "Agregue, edite o elimine formularios dinámicos y sus campos — sin desplegar código.",
     "new": "Nuevo formulario",
-    "seed": "Cargar formularios de ejemplo",
+    "seed": "Cargar formularios iniciales",
     "empty": "Aún no hay formularios dinámicos.",
     "form": "Formulario",
     "fieldsCol": "Campos",
@@ -215,11 +790,11 @@
     "activate": "Activar",
     "deactivate": "Desactivar",
     "id": "ID (único)",
-    "idHint": "Solo minúsculas, números y guion bajo. No se puede cambiar después de crear el formulario.",
+    "idHint": "Solo minúsculas, números y guiones bajos. No se puede cambiar después de crear el formulario.",
     "icon": "Ícono (emoji)",
     "titleEs": "Título (español)",
     "titleEn": "Título (inglés)",
-    "order": "Orden de visualización",
+    "order": "Orden de aparición",
     "sectionEs": "Título de sección (español)",
     "sectionEn": "Título de sección (inglés)",
     "fieldKey": "Clave del campo",
@@ -234,8 +809,8 @@
     "optionEn": "Opción (inglés)"
   },
   "tpl": {
-    "title": "Mensajes predeterminados",
-    "subtitle": "Crea plantillas de correo y SMS para reutilizar al contactar clientes.",
+    "title": "Plantillas de mensajes",
+    "subtitle": "Cree plantillas reutilizables de correo y SMS para contactar clientes.",
     "new": "Nueva plantilla",
     "name": "Nombre",
     "type": "Tipo",
@@ -248,7 +823,7 @@
   },
   "contacts": {
     "title": "Contactos / Clientes",
-    "subtitle": "Todos los clientes: selecciona algunos o todos, crea manualmente y registra la comunicación.",
+    "subtitle": "Todos los clientes: seleccione algunos o todos, agregue manualmente y registre comunicaciones.",
     "new": "Nuevo contacto",
     "import": "Importar clientes existentes",
     "markComm": "Marcar comunicación",
@@ -265,23 +840,28 @@
     "empty": "Aún no hay contactos.",
     "linkHint": "Si el teléfono ya está registrado en un perfil, se vincula automáticamente.",
     "sendEmail": "Enviar correo",
-    "sendSms": "Enviar SMS",
-    "scopeHint": "Correo/SMS se aplica a los seleccionados, o a todos si no hay selección.",
+    "sendSms": "Enviar mensaje",
+    "scopeHint": "El correo/SMS aplica a los seleccionados, o a todos si no hay selección.",
     "noRecipients": "No hay destinatarios con ese dato.",
-    "message": "Mensaje (opcional, se precarga en SMS/correo)",
-    "phoneHint": "Para enviar SMS, abre el CRM desde tu celular y toca 💬: se abre la app de Mensajes con el número y el texto listos."
+    "message": "Mensaje (opcional, se precarga en el SMS/correo)",
+    "phoneHint": "Para enviar SMS, abra el CRM en su teléfono y toque 💬: se abre Mensajes con el número y el texto listos."
   },
   "ext": {
     "title": "Formularios recibidos (externos)",
-    "subtitle": "Todos los formularios llenados desde el sitio público. Solo administradores.",
+    "subtitle": "Todos los formularios enviados desde el sitio público. Solo administradores.",
     "searchAny": "Filtrar por cualquier dato (nombre, correo, teléfono...)",
     "allTypes": "Todos los tipos",
     "received": "Recibido",
     "viewData": "Ver datos",
-    "noData": "Aún no hay formularios externos."
+    "noData": "Aún no hay formularios externos.",
+    "sentBy": "Lo envió",
+    "withAccount": "Con cuenta",
+    "anonymous": "Sin cuenta",
+    "arrivedVia": "Entró por",
+    "viaCatalog": "Catálogo de formularios"
   },
   "cse": {
-    "title": "Proceso de taxes",
+    "title": "Proceso de impuestos",
     "start": "Iniciar taxes",
     "status": "Estado",
     "started": "Taxes iniciados",
@@ -291,8 +871,8 @@
     "requestNote": "Nota para el cliente",
     "requested": "Solicitado",
     "save": "Guardar proceso",
-    "noCase": "Taxes no iniciados para este año.",
-    "finalDoc": "Tu documento final",
+    "noCase": "No se han iniciado los taxes de este año.",
+    "finalDoc": "Su documento final",
     "year": "Año",
     "saved": "Proceso actualizado."
   },
@@ -301,71 +881,102 @@
     "f1099": "1099",
     "id": "Identificación / Licencia",
     "ssn_card": "Tarjeta de Seguro Social",
-    "f1095": "1095-A (seguro)",
+    "f1095": "1095-A (seguro médico)",
     "bank": "Información bancaria",
     "dependents": "Documentos de dependientes",
     "income_proof": "Comprobante de ingresos",
     "prior_return": "Declaración del año anterior",
-    "intake_form": "Formulario de intake (llenar)",
+    "intake_form": "Formulario de ingreso (llenar)",
     "other": "Otro"
   },
   "pf": {
     "title": "Formulario de perfil del cliente",
-    "subtitle": "Declaración de impuestos — complete todos sus datos.",
+    "subtitle": "Declaración de impuestos — por favor complete todos sus datos.",
     "returningQ": "¿Fue nuestro cliente el año pasado?",
     "referralQ": "¿Cómo se enteró de nosotros?",
-    "refGoogle": "Google", "refFriend": "Amigo", "refAd": "Anuncio", "refOther": "Otro",
-    "sec1": "1. Estado civil tributario",
+    "refGoogle": "Google",
+    "refFriend": "Amigo",
+    "refAd": "Anuncio",
+    "refOther": "Otro",
+    "sec1": "1. Estado civil fiscal",
     "sec2": "2. Información personal (contribuyente)",
     "sec3": "3. Información del cónyuge",
     "sec4": "4. Dependientes",
-    "sec4docs": "Documentos de soporte: inscripción de seguro, carta de verificación escolar, formulario físico, carta de guardería, contrato de arrendamiento.",
-    "sec4cont": "4. Dependientes (continuación) — si el dependiente no es su hijo/a",
+    "sec4docs": "Documentos de respaldo: inscripción al seguro, carta de verificación escolar, formulario físico, carta de guardería, contrato de arrendamiento.",
+    "sec4cont": "4. Dependientes (continuación) — si el dependiente no es su hijo",
     "sec5": "5. Propietario de vivienda",
     "sec6": "6. Trabajo por cuenta propia",
-    "secIncome": "Conceptos de ingreso",
+    "secIncome": "Rubros de ingreso",
     "sec12": "12. Seguro médico",
     "sec13": "13. Información bancaria",
     "secSign": "Firmas",
-    "firstName": "Nombre", "lastName": "Apellido", "dob": "Fecha de nacimiento",
-    "cell": "Celular", "workPhone": "Tel. trabajo", "homePhone": "Tel. casa",
-    "occupation": "Ocupación", "pin": "PIN",
+    "firstName": "Nombre",
+    "lastName": "Apellido",
+    "dob": "Fecha de nacimiento",
+    "cell": "Celular",
+    "workPhone": "Tel. trabajo",
+    "homePhone": "Tel. casa",
+    "occupation": "Ocupación",
+    "pin": "PIN",
     "idType": "Tipo de identificación",
-    "idStateId": "ID estatal", "idDL": "Licencia de conducir", "idPassport": "Pasaporte",
+    "idStateId": "ID estatal",
+    "idDL": "Licencia de conducir",
+    "idPassport": "Pasaporte",
     "idNumber": "Número de identificación",
-    "issueDate": "Fecha de emisión", "expDate": "Fecha de expiración",
-    "depSupportQ": "¿Dependientes que no viven con usted pero a quienes mantiene al menos 6 meses?",
-    "daycareQ": "¿Guardería / programa extraescolar / campamento?",
-    "depName": "Nombre", "depDob": "Fecha nac.", "depSsn": "SSN", "depRel": "Parentesco", "depMonths": "Meses con el dependiente",
-    "addDependent": "Agregar dependiente", "remove": "Quitar",
+    "issueDate": "Fecha de emisión",
+    "expDate": "Fecha de vencimiento",
+    "depSupportQ": "¿Dependientes que no viven con usted pero que usted mantuvo al menos 6 meses?",
+    "daycareQ": "¿Guardería / programa extraescolar calificado / campamento?",
+    "depName": "Nombre",
+    "depDob": "Fecha nac.",
+    "depSsn": "SSN",
+    "depRel": "Parentesco",
+    "depMonths": "Meses viviendo con el dependiente",
+    "addDependent": "Agregar dependiente",
+    "remove": "Quitar",
     "depQ1": "¿Sabe dónde están los padres del menor?",
-    "depQ2": "¿Vivió uno de los padres con usted?",
-    "depQ3": "¿Vivió alguien más con usted?",
+    "depQ2": "¿Alguno de los padres vivió con usted?",
+    "depQ3": "¿Alguien más vivió con usted?",
     "depQ4": "¿Alguien más podría reclamar al menor?",
-    "depQ5": "¿Existe un formulario 8332 de cesión/revocación vigente?",
-    "units": "Número de unidades",
-    "businessName": "Nombre del negocio", "ein": "EIN", "phone": "Teléfono",
-    "bankInterest": "Intereses bancarios", "amount": "Monto",
+    "depQ5": "¿Existe un formulario 8332 vigente?",
+    "units": "# de unidades",
+    "businessName": "Nombre del negocio",
+    "ein": "EIN",
+    "phone": "Teléfono",
+    "bankInterest": "Intereses bancarios",
+    "amount": "Monto",
     "unemployment": "Compensación por desempleo",
     "iraPension": "Distribución de IRA, pensión o anualidad",
-    "virtualCurrency": "¿Compró o vendió criptomonedas? (si sí, adjunte 8949)",
+    "virtualCurrency": "¿Compró o vendió moneda virtual? (si sí, adjunte 8949)",
     "soldStocks": "¿Vendió acciones?",
-    "insPrivate": "Privado", "insMedicaid": "Medicaid", "insMarketplace": "Marketplace",
-    "insuranceName": "Nombre del seguro", "fid": "FID #", "memberNo": "Número de miembro",
+    "insPrivate": "Privado",
+    "insMedicaid": "Medicaid",
+    "insMarketplace": "Marketplace",
+    "insuranceName": "Nombre del seguro",
+    "fid": "FID #",
+    "memberNo": "No. de miembro",
     "q1095": "¿Tiene un 1095-A?",
-    "coveredYear": "¿Cubierto todo el año?",
-    "throughMarketplace": "¿Comprado a través del Marketplace?",
-    "hsa": "¿Hizo aportes a una cuenta HSA?",
-    "haveCard": "¿Tiene la tarjeta del seguro consigo?",
-    "throughEmployer": "¿Comprado a través del empleador?",
-    "customerSignature": "Firma del cliente", "spouseSignature": "Firma del cónyuge", "date": "Fecha",
-    "legal": "Al firmar este formulario certifico que toda la información proporcionada a {{brand}} es verdadera y correcta a mi leal saber y entender. Entiendo que cualquier evaluación, multa o auditoría del IRS por omisiones o información errónea es mi responsabilidad, y acepto pagar la preparación de documentos al momento del servicio.",
-    "saved": "Formulario guardado correctamente."
+    "coveredYear": "¿Estuvo cubierto todo el año?",
+    "throughMarketplace": "¿Lo compró por el marketplace?",
+    "hsa": "¿Aportó a una cuenta HSA?",
+    "haveCard": "¿Trae consigo la tarjeta del seguro?",
+    "throughEmployer": "¿Lo compró por el empleador?",
+    "customerSignature": "Firma del cliente",
+    "spouseSignature": "Firma del cónyuge",
+    "date": "Fecha",
+    "legal": "Al firmar este formulario, certifico que toda la información proporcionada a {{brand}} es verdadera y correcta según mi leal saber y entender. Entiendo que cualquier ajuste, multa o auditoría del IRS derivada de omisiones o información errónea es mi responsabilidad, y acepto pagar la preparación de documentos al momento del servicio.",
+    "saved": "Formulario guardado correctamente.",
+    "whoTitle": "¿Quién envía este formulario?",
+    "whoHelp": "Para saber a quién responder. Puede ser distinta de la persona de la que trata el formulario — un contable que manda el alta de un empleado, por ejemplo.",
+    "whoLinked": "Atado a su cuenta",
+    "whoRequired": "Escriba su nombre y su correo para saber quién lo envía.",
+    "whoSignInNudge": "Enviarlo con cuenta deja cada formulario pegado a su expediente:",
+    "saveFailed": "Mandamos su formulario por correo a la oficina, pero no pudimos guardarlo en su expediente. Llame al {{phone}} para confirmar que llegó."
   },
   "footer": {
     "rights": "Todos los derechos reservados.",
-    "disclaimer": "Este portal maneja información sensible. No comparta su contraseña.",
+    "disclaimer": "Este portal maneja información sensible. Nunca comparta su contraseña.",
     "links": "Enlaces",
-    "madeBy": "Realizado por"
+    "madeBy": "Hecho por"
   }
 }

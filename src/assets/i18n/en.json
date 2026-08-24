@@ -1,11 +1,20 @@
 {
   "app": {
-    "tagline": "Trusted tax preparation you can count on"
+    "tagline": "The easiest way to get your taxes done"
+  },
+  "biz": {
+    "professionalServices": "Professional Services",
+    "monFri": "Mon – Fri",
+    "sat": "Sat",
+    "sun": "Sun",
+    "closed": "Closed",
+    "fax": "Fax"
   },
   "nav": {
     "home": "Home",
+    "about": "About us",
     "services": "Services",
-    "contact": "Contact us",
+    "contact": "Contact",
     "login": "Log in",
     "register": "Sign up",
     "logout": "Log out",
@@ -14,7 +23,8 @@
     "myForms": "My forms",
     "profile": "My profile",
     "taxStatus": "Tax status",
-    "newForm": "New form"
+    "newForm": "New form",
+    "changePassword": "Change password"
   },
   "common": {
     "save": "Save",
@@ -49,34 +59,331 @@
     "updatedAt": "Updated"
   },
   "landing": {
-    "heroTitle": "Your taxes, in good hands",
-    "heroSubtitle": "We file your taxes quickly, securely and for the maximum refund. Service in English and Spanish.",
-    "ctaPrimary": "Start my return",
+    "heroTitle": "The easiest way to get your taxes done",
+    "heroSubtitle": "Personal and business income taxes, bookkeeping, payroll and notary — filed by a team that has been doing this in Boston for decades. Service in English and Spanish.",
+    "heroBadge": "Boston, MA · Income taxes · Bookkeeping · Payroll · Notary",
+    "ctaPrimary": "Fill out my forms",
     "ctaSecondary": "Contact us",
-    "servicesTitle": "Our services",
-    "service1Title": "Individual return",
-    "service1Desc": "Preparation of your 1040 with every deduction you are entitled to.",
-    "service2Title": "ITIN & dependents",
-    "service2Desc": "We process your ITIN and claim your dependents correctly.",
-    "service3Title": "Business & self-employed",
-    "service3Desc": "Schedule C, 1099 and planning for independent workers.",
-    "stepsTitle": "How it works",
-    "step1": "Fill out the form online",
-    "step2": "We upload and review your information",
-    "step3": "We prepare and file your return",
-    "trustTitle": "Why trust us",
-    "trust1": "Protected and confidential data",
-    "trust2": "Bilingual support",
-    "trust3": "Track your process online"
+    "callUs": "Call us:",
+    "seasonTitle": "We're filing {{year}} income",
+    "seasonOpen": "First day of tax season is {{date}}",
+    "statYears": "Years of experience",
+    "statClients": "Clients served",
+    "statBilingual": "Bilingual service",
+    "visitUs": "Visit our office",
+    "officePhotoAlt": "Our office",
+    "servicesTitle": "What we offer",
+    "servicesSubtitle": "Everything an individual or a small business needs to stay in order with the IRS and the state — in one office.",
+    "seeMore": "See more",
+    "svc": {
+      "taxes": {
+        "title": "Income taxes",
+        "desc": "Personal and business income taxes, prepared and e-filed for you."
+      },
+      "bookkeeping": {
+        "title": "Bookkeeping",
+        "desc": "Bookkeeping for your business, on the schedule that fits you."
+      },
+      "payroll": {
+        "title": "Payroll",
+        "desc": "Your payroll safe and on time, with the filings that go with it."
+      },
+      "notary": {
+        "title": "Notary",
+        "desc": "Public notary available on site, including Spanish documents."
+      }
+    },
+    "whyTitle": "Why choose us",
+    "why": {
+      "experience": {
+        "title": "Over {{years}} years of experience",
+        "desc": "More than {{years}} years of accounting and tax work with individuals and small businesses."
+      },
+      "fees": {
+        "title": "Low fees",
+        "desc": "Our fees are very reasonable and there are no hidden costs."
+      },
+      "clients": {
+        "title": "Over {{clients}} satisfied customers",
+        "desc": "We have helped more than {{clients}} people file their taxes."
+      },
+      "rules": {
+        "title": "Help understanding the rules",
+        "desc": "We walk you through the complexity of your taxes so you know what you are signing."
+      },
+      "lowest": {
+        "title": "Lowest legal tax",
+        "desc": "We make sure every deduction you are entitled to is taken into account."
+      },
+      "returns": {
+        "title": "Help with your tax returns",
+        "desc": "We help you understand your return and follow it through to the refund."
+      }
+    },
+    "stepsTitle": "How we work",
+    "stepsSubtitle": "The same process for every client, so nothing gets lost along the way.",
+    "steps": {
+      "step1": {
+        "title": "Fill out your forms online",
+        "desc": "Pick your form here and complete it. It is saved in our system right away — no printing, no scanning."
+      },
+      "step2": {
+        "title": "Send us your documents",
+        "desc": "We need all of your tax forms {{weeks}} weeks before your appointment so we can prepare everything in time."
+      },
+      "step3": {
+        "title": "We prepare your return",
+        "desc": "We review your information, apply every deduction you qualify for and prepare the filing."
+      },
+      "step4": {
+        "title": "You review, we file",
+        "desc": "We go over the return with you, answer your questions and file it electronically."
+      }
+    },
+    "protocolTitle": "Please note",
+    "protocolBody": "We require all of your tax forms {{weeks}} weeks prior to your scheduled appointment to expedite the filing process.",
+    "deliveryTitle": "How to send us your documents",
+    "delivery": {
+      "inPerson": {
+        "title": "Drop off",
+        "desc": "{{address}}"
+      },
+      "email": {
+        "title": "Email",
+        "desc": "{{email}}"
+      },
+      "fax": {
+        "title": "Fax",
+        "desc": "{{fax}}"
+      },
+      "mail": {
+        "title": "Mail",
+        "desc": "{{address}}"
+      }
+    },
+    "linksTitle": "Useful links",
+    "links": {
+      "rebate": {
+        "title": "Recovery Rebate Credit",
+        "desc": "Check whether you are still owed a rebate."
+      },
+      "news": {
+        "title": "IRS newsroom",
+        "desc": "Stay informed with the latest IRS announcements."
+      },
+      "scams": {
+        "title": "Be aware of tax scams",
+        "desc": "Know the warning signs before you answer that call."
+      }
+    },
+    "reviewsTitle": "What our clients say",
+    "reviews": {
+      "r1": {
+        "text": "Always genuine and cares that her clients are satisfied. I recommend her with no reservations. I travel super far to make sure she takes care of all my company and personal taxes. You won't regret it, well worth it.",
+        "author": "Sophia Sophie"
+      },
+      "r2": {
+        "text": "I come every year. She is very professional.",
+        "author": "Royal Blue"
+      },
+      "r3": {
+        "text": "Steffani is very detailed and passionate about her job.",
+        "author": "Peter Jukovski"
+      },
+      "r4": {
+        "text": "This business has been amazing with handling my taxes. Steffanie is thorough, efficient, affordable, and very sweet! You can definitely trust Qualitech with your needs!",
+        "author": "Amber Martinez"
+      },
+      "r5": {
+        "text": "The best!",
+        "author": "Trucking LLC"
+      },
+      "r6": {
+        "text": "Fast and efficient tax prep. Reasonably priced. Street parking available.",
+        "author": "Bob Kelley"
+      }
+    },
+    "finalCtaTitle": "Ready to start?",
+    "finalCtaBody": "Fill out your form online and we will take it from there."
+  },
+  "about": {
+    "title": "About us",
+    "lead": "We help you file your personal and small business income taxes, the less complicated way — for over {{years}} years.",
+    "p1": "For more than {{years}} years we have provided tax and bookkeeping services to individuals and small businesses in Boston and the surrounding area. Our objective is simple: you pay the lowest legal tax and get every deduction you are entitled to.",
+    "p2": "We treat all of our clients with the same attention to detail regardless of their situation, and we act as mentors to startup businesses working out which structure fits them best.",
+    "officePhotoAlt": "Our office",
+    "teamTitle": "Our team",
+    "team": {
+      "steffani": {
+        "role": "Founder & Manager",
+        "bio": "Founded the firm over 26 years ago, with a degree in Accounting and computer skills training."
+      },
+      "maria": {
+        "role": "Accountant",
+        "bio": "More than 25 years of accounting experience, 12 of them with our firm."
+      },
+      "becky": {
+        "role": "Administrative Assistant",
+        "bio": "Known for her attention to detail and her care for every client who walks in."
+      }
+    },
+    "valuesTitle": "How we work",
+    "values": {
+      "detail": {
+        "title": "Same attention for everyone",
+        "desc": "Every client gets the same attention to detail, regardless of the size of their return."
+      },
+      "mentor": {
+        "title": "Mentors to new businesses",
+        "desc": "We help startups decide on the business structure that actually fits them."
+      },
+      "bilingual": {
+        "title": "English and Spanish",
+        "desc": "Full service in both languages, including notarizing Spanish-language documents."
+      }
+    }
+  },
+  "services": {
+    "title": "Our services",
+    "lead": "Income taxes, bookkeeping, payroll and notary — with the forms you need for each one available online.",
+    "relatedForms": "Forms for this service",
+    "form": {
+      "intake": "New customer form",
+      "scheduleC": "Self-employed (Schedule C)",
+      "realEstate": "Multifamily property owners",
+      "daycare": "Daycare deductions",
+      "businessIntake": "New business customer",
+      "payroll": "Company payroll setup",
+      "employee": "Employee setup sheet"
+    },
+    "taxes": {
+      "personal": {
+        "title": "Personal income taxes",
+        "desc": "your federal and state return, prepared with every deduction you qualify for."
+      },
+      "business": {
+        "title": "Business tax return",
+        "desc": "get an expert to prepare and file the tax return of your business."
+      },
+      "efile": {
+        "title": "File taxes online (e-file)",
+        "desc": "fast, easy, accurate and secure filing, backed by our support."
+      }
+    },
+    "bookkeeping": {
+      "outsourced": {
+        "title": "Affordable outsourced bookkeeping",
+        "desc": "we work with small and medium sized companies that want their books off their plate."
+      },
+      "quickbooks": {
+        "title": "Modern bookkeeping tools",
+        "desc": "we keep your books in QuickBooks so your data stays portable and auditable."
+      },
+      "flexible": {
+        "title": "Flexible scheduling",
+        "desc": "weekly, monthly or quarterly — we work with your schedule to get the job done."
+      }
+    },
+    "payroll": {
+      "affordable": {
+        "title": "Affordable payroll services",
+        "desc": "outsourced payroll for small and medium sized companies."
+      },
+      "onTime": {
+        "title": "Safe and on time",
+        "desc": "your people get paid on schedule and the related filings go out with it."
+      },
+      "support": {
+        "title": "Friendly support",
+        "desc": "a knowledgeable professional is always available to help."
+      }
+    },
+    "notary": {
+      "onSite": {
+        "title": "Notary available on site",
+        "desc": "no separate appointment somewhere else — we notarize here."
+      },
+      "competitive": {
+        "title": "Competitive fees",
+        "desc": "we offer competitive fees on notary services."
+      },
+      "spanish": {
+        "title": "Spanish documents",
+        "desc": "we understand foreign Spanish documents and can notarize them with little confusion."
+      }
+    }
+  },
+  "legal": {
+    "title": "Privacy & Terms of Use",
+    "lead": "How {{brand}} handles your information, and the terms that apply when you use this portal.",
+    "privacyTitle": "Privacy policy",
+    "privacy": {
+      "collect": {
+        "title": "What we collect",
+        "body": "We collect the information you enter into our forms (identification, contact, income and, where the form requires it, bank details) and the email address you give us for newsletters and important updates."
+      },
+      "use": {
+        "title": "How we use it",
+        "body": "Your information is used only to prepare, file and support your tax, bookkeeping, payroll or notary work, and to contact you about it. {{brand}} does not sell your data."
+      },
+      "security": {
+        "title": "Security",
+        "body": "All communication with this site travels over SSL, and access to your records is restricted to authorized staff. We maintain reasonable security procedures to protect confidentiality, though no transmission over the internet can be guaranteed to be completely secure."
+      },
+      "sharing": {
+        "title": "Who we share it with",
+        "body": "We share your information only with the tax authorities involved in your filing, and with providers strictly necessary to deliver the service. We never share it for advertising."
+      },
+      "retention": {
+        "title": "Access and retention",
+        "body": "We keep your records for as long as the applicable tax rules require. You can request a copy of your data, or ask us to correct it, by writing to {{email}}."
+      }
+    },
+    "termsTitle": "Terms of use",
+    "terms": {
+      "acceptance": {
+        "title": "Acceptance",
+        "body": "By using this site and portal you accept these terms. If you do not agree with them, please do not use the site."
+      },
+      "use": {
+        "title": "Use of the portal",
+        "body": "The portal is for you to submit your own information and to follow the status of your work. You are responsible for keeping your password confidential and for the accuracy of what you submit."
+      },
+      "misuse": {
+        "title": "Misuse",
+        "body": "Communication tools on this site may not be used for spam, chain letters or unsolicited messages. You agree to defend and indemnify {{brand}} against claims arising from misuse of the site or breach of these terms."
+      },
+      "liability": {
+        "title": "Warranties and liability",
+        "body": "The site is provided \"as is\", without warranties of any kind. To the extent permitted by law, our liability arising from use of the site is limited."
+      },
+      "thirdParty": {
+        "title": "Third-party links",
+        "body": "We link to third-party sites such as irs.gov for your convenience. We are not responsible for their content or availability."
+      },
+      "changes": {
+        "title": "Changes",
+        "body": "These policies may change at any time. The version published on this page is the one in force."
+      }
+    },
+    "portalNote": "Documents you upload and forms you submit are stored under row-level security: only you and the authorized staff of this office can read them.",
+    "questions": "Questions about this policy? Contact us:"
   },
   "contact": {
     "title": "Contact us",
-    "subtitle": "Send us your details and we will get back to you shortly.",
+    "subtitle": "Call us, write to us or send your details and we will get back to you shortly.",
+    "officeTitle": "Our office",
+    "addressLabel": "Address",
+    "hoursTitle": "Office hours",
+    "mapTitle": "Map to our office",
     "name": "Full name",
     "email": "Email",
     "phone": "Phone",
+    "service": "What can we help you with?",
+    "servicePick": "Select a service",
     "message": "Message",
     "send": "Send message",
+    "privacyNote": "We only use these details to answer your enquiry. See our Privacy & Terms of Use page.",
     "success": "Thank you! We received your message. A copy was downloaded to your device.",
     "downloadCopy": "Download copy"
   },
@@ -95,12 +402,46 @@
     "confirmEmail": "We sent you a confirmation email. Check your inbox to activate your account.",
     "invalidCredentials": "Incorrect email or password.",
     "genericError": "Something went wrong. Please try again.",
-    "minPassword": "Password must be at least 6 characters."
+    "minPassword": "Password must be at least {{n}} characters.",
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Recover your password",
+    "forgotSubtitle": "Enter your email and we will send you a link to set a new one.",
+    "forgotSend": "Send me the link",
+    "forgotSent": "If {{email}} has an account with us, the link is on its way.",
+    "forgotSentHint": "The link works once and expires within the hour. Check your spam folder if you do not see it.",
+    "forgotNoEmail": "No email after a few minutes? Call us:",
+    "forgotResend": "Send it again",
+    "backToLogin": "Back to log in",
+    "forgotError": {
+      "rate": "Too many attempts. Wait a minute before asking for another link.",
+      "generic": "The link could not be sent. Please try again."
+    },
+    "resetTitle": "New password",
+    "resetSubtitle": "Choose a password you have not used here before.",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat the password",
+    "passwordMismatch": "The two passwords do not match.",
+    "resetSave": "Save password",
+    "resetDone": "Your password has been changed. You can use it from now on.",
+    "resetContinue": "Go to my account",
+    "resetNoLinkTitle": "This page needs the link from your email.",
+    "resetNoLinkBody": "Open the most recent message we sent you. If it has already expired or you used it once, ask for a new one.",
+    "resetAskAgain": "Send me a new link",
+    "resetError": {
+      "same": "That is the password you already had. Choose a different one.",
+      "expired": "The link expired. Ask for a new one.",
+      "generic": "The password could not be changed. Please try again."
+    }
   },
   "form": {
     "title": "Tax form",
-    "publicTitle": "Start your return",
-    "publicSubtitle": "Fill in your details. A copy will be emailed and a PDF downloaded to your device.",
+    "publicTitle": "Our forms",
+    "publicSubtitle": "Pick your form and fill it in online. It is saved in our system and a PDF copy is downloaded to your device.",
+    "groupTaxes": "Income tax forms",
+    "groupPayroll": "Payroll forms",
+    "idUploadTitle": "Sending us your ID",
+    "idUploadBody": "Create your client account to upload your ID and supporting documents securely — they stay attached to your file. You can also email them to us if you prefer.",
+    "idUploadCta": "Create my account",
     "personalInfo": "Personal information",
     "taxYear": "Tax year",
     "fullName": "Full name",
@@ -164,7 +505,8 @@
   "role": {
     "client": "Client",
     "preparer": "Preparer",
-    "admin": "Administrator"
+    "admin": "Administrator",
+    "super_admin": "Super administrator"
   },
   "client": {
     "welcome": "Welcome",
@@ -176,7 +518,9 @@
     "myDocsEmpty": "No documents available yet.",
     "profileTitle": "My profile",
     "profileSaved": "Profile saved successfully.",
-    "startForm": "Start form"
+    "startForm": "Start form",
+    "mySubmissions": "Forms you sent from the website",
+    "mySubmissionsHelp": "A record of what you submitted. These are not drafts and cannot be edited — send a new one if something changed."
   },
   "preparer": {
     "clientsTitle": "Clients",
@@ -198,9 +542,240 @@
     "forms": "forms"
   },
   "security": {
+    "title": "Security",
     "notice": "Your data (SSN, bank account) is transmitted securely and only authorized staff can view it."
   },
-  "nav2": { "forms": "Forms", "external": "External forms", "contacts": "Contacts", "templates": "Templates", "formBuilder": "Form Builder" },
+  "admin": {
+    "settings": {
+      "title": "Company details",
+      "subtitle": "Address, phone, hours and tax year. Everything the public site, the emails and the PDF letterhead show comes from here.",
+      "notInDb": "These values still come from the code (environment.ts). Run supabase/migration-admin-modules.sql and save once so they live in the database.",
+      "saved": "Saved. The site now shows the new details.",
+      "brand": "Brand",
+      "brandName": "Full name",
+      "brandShort": "Short name",
+      "brandInitials": "Initials",
+      "logoHint": "The logo is the file src/assets/img/logo.png — replace that file to change it.",
+      "contact": "Contact",
+      "address1": "Street address",
+      "address2": "City, state and ZIP",
+      "mapQuery": "Map search",
+      "mapHint": "What we send to Google Maps for the contact page map.",
+      "phoneHref": "Phone link (tel:)",
+      "whatsapp": "WhatsApp number",
+      "messenger": "Messenger link",
+      "marketingSite": "Marketing website",
+      "season": "Tax season",
+      "taxYear": "Tax year being filed",
+      "taxYearHint": "2025 = returns filed during 2026. Sets the season banner and the default year on forms.",
+      "seasonOpen": "Season opens",
+      "seasonHint": "Leave empty to hide the green banner.",
+      "leadWeeks": "Documents, weeks ahead",
+      "leadHint": "The \"we need your forms N weeks before your appointment\" rule.",
+      "chat": "Chat",
+      "chatHint": "The bubble on the site answers with the assistant knowledge base and, when it cannot, hands the person over to you.",
+      "chatEnabled": "Show the chat bubble on the site",
+      "chatTimezone": "Office time zone",
+      "chatTzHint": "Used to decide whether the chat shows as open. Someone writing from California at 8 AM should see \"closed\" if it is 11 PM in Boston.",
+      "chatHours": "When someone is available to reply",
+      "day": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "reviews": {
+      "title": "Comments",
+      "subtitle": "The reviews shown on the home page. Only the office manages them — nobody can post from outside.",
+      "new": "New comment",
+      "author": "Name",
+      "roleLabel": "Label (optional)",
+      "rating": "Rating",
+      "textEs": "Text (Spanish)",
+      "textEn": "Text (English)",
+      "langHint": "If you fill in only one language, that text is shown in both.",
+      "published": "Published",
+      "hidden": "Hidden",
+      "publish": "Publish",
+      "hide": "Hide",
+      "empty": "No comments yet. The ones from the old site are loaded by the SQL migration.",
+      "deleteHint": "To delete a comment, hide it first — that way it cannot be lost with a stray click."
+    },
+    "users": {
+      "title": "Users",
+      "subtitle": "Who can get in and with what role. Only a super administrator can change roles.",
+      "readOnly": "You can see the list, but only a super administrator can change roles or deactivate accounts.",
+      "invite": "Invite user",
+      "sendInvite": "Send invitation",
+      "role": "Role",
+      "search": "Search by name, email or role",
+      "active": "Active",
+      "inactive": "Inactive",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "you": "you",
+      "roleChanged": "Role updated.",
+      "invited": "Invitation sent.",
+      "fnMissing": "The admin-users Edge Function is not deployed yet, so invitations cannot be sent from here. Deploy supabase/functions/admin-users, or ask the person to sign up normally and then set their role from this screen.",
+      "guardHint": "The rule is enforced in the database: a trigger rejects any role change that does not come from a super administrator."
+    }
+  },
+  "chat": {
+    "title": "Questions about your taxes",
+    "statusOpen": "We are open — a person can reply",
+    "statusClosed": "Outside office hours — I still answer here",
+    "greeting": "Hi! Ask me about forms, documents, appointments or how the process works. I answer at any hour, and if I cannot help I will pass your question to the office.",
+    "placeholder": "Write your question…",
+    "send": "Send",
+    "suggestions": "Common questions:",
+    "talkToPerson": "Talk to a person",
+    "inQueue": "Waiting for the office",
+    "signIn": "Log in",
+    "fromStaff": "Qualitech",
+    "signInNudge": "Tip: if you log in, your questions stay attached to your file and your preparer can see the context — plus you can upload documents securely.",
+    "noAnswer": "I do not have a reliable answer for that one, and I would rather not guess about your taxes.",
+    "offerHumanOpen": "Someone from the office is available right now. Tap \"Talk to a person\" and we will pick it up here.",
+    "offerHumanClosed": "I could not pass this on automatically. Tap \"Talk to a person\" to leave your details, or call {{phone}} during business hours.",
+    "handoffOpen": "I have passed this to the office — someone will reply here shortly. Keep asking in the meantime; I will answer whatever I can.",
+    "handoffClosed": "I have passed this to the office. They are closed right now and will reply at the start of the next business day. Keep asking in the meantime — I am still here.",
+    "waitingReply": "Your question is already with the office and they will reply here. If it is urgent, call {{phone}}.",
+    "contactIntroOpen": "Leave us your details so we can reply here and follow up if the chat closes.",
+    "contactIntroClosed": "Leave us your details and we will get back to you when the office opens.",
+    "contactSend": "Send",
+    "contactRequired": "We need your name and either an email or a phone number.",
+    "contactSaved": "Thank you — we have your details and will get back to you.",
+    "sendError": "That message could not be sent. Please try again.",
+    "unavailable": "The chat is not available right now. Please call us or use the contact page.",
+    "disclaimer": "General guidance only, not tax advice. For anything about your specific return, we will connect you with a preparer."
+  },
+  "chatAdmin": {
+    "title": "Conversations",
+    "subtitle": "Everything from the site bubble and from clients inside the portal, in one inbox.",
+    "pending": "{{n}} waiting",
+    "refresh": "Refresh",
+    "empty": "Nothing here yet.",
+    "pick": "Pick a conversation to read it.",
+    "showClosed": "Include closed",
+    "noContact": "Left no contact details",
+    "afterHours": "after hours",
+    "close": "Close",
+    "reopen": "Reopen",
+    "reply": "Reply",
+    "replyPlaceholder": "Write your reply…",
+    "filter": {
+      "all": "All",
+      "waiting": "Waiting",
+      "public": "From the site",
+      "client": "Clients"
+    },
+    "kind": {
+      "public": "Site",
+      "client": "Client"
+    },
+    "status": {
+      "bot": "Assistant",
+      "waiting": "Waiting",
+      "human": "With us",
+      "closed": "Closed"
+    },
+    "sender": {
+      "visitor": "Visitor",
+      "client": "Client",
+      "bot": "Assistant",
+      "staff": "Office",
+      "system": "System"
+    }
+  },
+  "chatKb": {
+    "title": "Assistant",
+    "subtitle": "What the chat bubble knows how to answer.",
+    "howItWorks": "There is no AI behind this: the assistant only repeats what you write here. Anything not on this list is handed over to a person, which is the safe default for tax questions.",
+    "new": "New answer",
+    "category": "Category",
+    "cat": {
+      "general": "General",
+      "forms": "Forms",
+      "documents": "Documents",
+      "process": "Process",
+      "office": "Office"
+    },
+    "questionEs": "Question (Spanish)",
+    "questionEn": "Question (English)",
+    "answerEs": "Answer (Spanish)",
+    "answerEn": "Answer (English)",
+    "keywords": "Keywords",
+    "keywordsHint": "Words that should also match this answer, separated by spaces, lowercase and without accents. They weigh more than the question itself.",
+    "active": "Active",
+    "inactive": "Hidden",
+    "activate": "Activate",
+    "deactivate": "Hide",
+    "used": "used {{n}}×",
+    "empty": "Nothing yet. The SQL migration loads a starter set.",
+    "deleteHint": "To delete an answer, hide it first — that way it cannot be lost with a stray click."
+  },
+  "upload": {
+    "choose": "Choose file",
+    "uploading": "Uploading…",
+    "formats": "JPG, PNG or PDF, up to {{mb}} MB.",
+    "error": {
+      "auth": "You need to sign in to upload documents securely.",
+      "size": "The file is larger than {{mb}} MB.",
+      "upload": "The file could not be uploaded. Try again.",
+      "preview": "The file could not be opened.",
+      "remove": "The file could not be removed."
+    }
+  },
+  "doc": {
+    "sectionTitle": "Required documents",
+    "depSectionTitle": "Documents for {{name}}",
+    "idHint": "Driver license, state ID or passport.",
+    "ssnHint": "Social Security card or ITIN letter.",
+    "depIdHint": "Birth certificate, ID or passport of the dependent.",
+    "taxpayerId": "Taxpayer's ID photo",
+    "taxpayerSsn": "Taxpayer's Social Security card",
+    "spouseId": "Spouse's ID photo",
+    "spouseSsn": "Spouse's Social Security card",
+    "depId": "Dependent's ID photo",
+    "depSsn": "Dependent's Social Security card",
+    "voidCheck": "Voided check",
+    "voidCheckHint": "A voided check or a bank letter showing the same routing and account numbers.",
+    "missingTitle": "These documents are still missing — the form cannot be submitted without them:",
+    "signInTitle": "You can send the form, but it will not be complete until you upload these documents from your account:",
+    "createAccount": "Create my account"
+  },
+  "val": {
+    "email": "Enter a valid email address.",
+    "ssn": {
+      "length": "The SSN must have 9 digits.",
+      "invalid": "That SSN / ITIN is not a number the IRS issues."
+    },
+    "routing": {
+      "length": "The routing number has 9 digits.",
+      "checksum": "That routing number is not valid — check the digits.",
+      "prefix": "No US bank uses a routing number starting like that."
+    },
+    "account": {
+      "digits": "The account number can only contain digits.",
+      "length": "The account number has between 4 and 17 digits."
+    }
+  },
+  "nav2": {
+    "forms": "Forms",
+    "external": "External forms",
+    "contacts": "Contacts",
+    "templates": "Templates",
+    "formBuilder": "Form Builder",
+    "adminGroup": "Site admin",
+    "company": "Company details",
+    "reviews": "Comments",
+    "users": "Users",
+    "chat": "Conversations",
+    "chatKb": "Assistant"
+  },
   "fb": {
     "title": "Form Builder",
     "subtitle": "Add, edit or remove dynamic forms and their fields — no code deploy needed.",
@@ -278,7 +853,12 @@
     "allTypes": "All types",
     "received": "Received",
     "viewData": "View data",
-    "noData": "No external forms yet."
+    "noData": "No external forms yet.",
+    "sentBy": "Sent by",
+    "withAccount": "Account",
+    "anonymous": "No account",
+    "arrivedVia": "Came in through",
+    "viaCatalog": "Forms catalog"
   },
   "cse": {
     "title": "Tax process",
@@ -314,7 +894,10 @@
     "subtitle": "Income tax return — please complete all your details.",
     "returningQ": "Were you our tax customer last year?",
     "referralQ": "How did you hear about us?",
-    "refGoogle": "Google", "refFriend": "Friend", "refAd": "Ad", "refOther": "Other",
+    "refGoogle": "Google",
+    "refFriend": "Friend",
+    "refAd": "Ad",
+    "refOther": "Other",
     "sec1": "1. Filing status",
     "sec2": "2. Personal information (taxpayer)",
     "sec3": "3. Spouse information",
@@ -327,40 +910,68 @@
     "sec12": "12. Health insurance",
     "sec13": "13. Bank information",
     "secSign": "Signatures",
-    "firstName": "First name", "lastName": "Last name", "dob": "Date of birth",
-    "cell": "Cell #", "workPhone": "Work #", "homePhone": "Home #",
-    "occupation": "Occupation", "pin": "PIN",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "dob": "Date of birth",
+    "cell": "Cell #",
+    "workPhone": "Work #",
+    "homePhone": "Home #",
+    "occupation": "Occupation",
+    "pin": "PIN",
     "idType": "Type of identification",
-    "idStateId": "State ID", "idDL": "Driver license", "idPassport": "Passport",
+    "idStateId": "State ID",
+    "idDL": "Driver license",
+    "idPassport": "Passport",
     "idNumber": "Identification #",
-    "issueDate": "Issue date", "expDate": "Exp date",
+    "issueDate": "Issue date",
+    "expDate": "Exp date",
     "depSupportQ": "Dependents not living with you but supported by you for at least 6 months?",
     "daycareQ": "Daycare / qualified after-school program / camp?",
-    "depName": "Name", "depDob": "DOB", "depSsn": "SSN", "depRel": "Relationship", "depMonths": "Months living w/ dependent",
-    "addDependent": "Add dependent", "remove": "Remove",
+    "depName": "Name",
+    "depDob": "DOB",
+    "depSsn": "SSN",
+    "depRel": "Relationship",
+    "depMonths": "Months living w/ dependent",
+    "addDependent": "Add dependent",
+    "remove": "Remove",
     "depQ1": "Do you know where the child's parents are?",
     "depQ2": "Did one of the parents live with you?",
     "depQ3": "Did anyone else live with you?",
     "depQ4": "Can anyone else possibly claim the child?",
     "depQ5": "Is there an active 8332 Release/Revocation form in place?",
     "units": "# of units",
-    "businessName": "Business name", "ein": "EIN", "phone": "Phone #",
-    "bankInterest": "Bank interest", "amount": "Amount",
+    "businessName": "Business name",
+    "ein": "EIN",
+    "phone": "Phone #",
+    "bankInterest": "Bank interest",
+    "amount": "Amount",
     "unemployment": "Unemployment compensation",
     "iraPension": "IRA, pension or annuity distribution",
     "virtualCurrency": "Did you buy or sell virtual currency? (if yes, attach 8949)",
     "soldStocks": "Did you sell stocks?",
-    "insPrivate": "Private", "insMedicaid": "Medicaid", "insMarketplace": "Marketplace",
-    "insuranceName": "Insurance name", "fid": "FID #", "memberNo": "Member #",
+    "insPrivate": "Private",
+    "insMedicaid": "Medicaid",
+    "insMarketplace": "Marketplace",
+    "insuranceName": "Insurance name",
+    "fid": "FID #",
+    "memberNo": "Member #",
     "q1095": "Do you have a 1095-A?",
     "coveredYear": "Covered the whole year?",
     "throughMarketplace": "Purchased through the marketplace?",
     "hsa": "Did you contribute to an HSA account?",
     "haveCard": "Do you have the insurance card with you?",
     "throughEmployer": "Purchased through employer?",
-    "customerSignature": "Customer's signature", "spouseSignature": "Spouse's signature", "date": "Date",
+    "customerSignature": "Customer's signature",
+    "spouseSignature": "Spouse's signature",
+    "date": "Date",
     "legal": "By signing this form, I certify that all information provided to {{brand}} is true and correct to the best of my knowledge. I understand that any IRS assessments, penalties or audits due to omissions or erroneous information are my responsibility, and I agree to pay for document preparation at the time of service.",
-    "saved": "Form saved successfully."
+    "saved": "Form saved successfully.",
+    "whoTitle": "Who is sending this form?",
+    "whoHelp": "So we know who to reply to. It can be different from the person the form is about — an accountant sending an employee setup sheet, for example.",
+    "whoLinked": "Linked to your account",
+    "whoRequired": "Please enter your name and email so we know who sent this.",
+    "whoSignInNudge": "Submitting with an account keeps every form attached to your file:",
+    "saveFailed": "We emailed your form to the office, but could not save it to your file. Please call {{phone}} to confirm we received it."
   },
   "footer": {
     "rights": "All rights reserved.",

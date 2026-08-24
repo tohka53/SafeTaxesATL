@@ -1,0 +1,121 @@
+<ng-container *ngIf="enabled">
+  <!-- Panel -->
+  <div *ngIf="open"
+       class="fixed bottom-24 right-4 z-50 flex max-h-[70vh] w-[22rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl sm:bottom-24 sm:right-6">
+    <!-- Cabecera -->
+    <header class="flex items-start justify-between gap-3 bg-brand-700 px-4 py-3 text-white">
+      <div class="min-w-0">
+        <p class="text-sm font-bold">{{ 'chat.title' | translate }}</p>
+        <p class="mt-0.5 flex items-center gap-1.5 text-xs text-brand-100">
+          <span class="inline-block h-2 w-2 rounded-full"
+                [ngClass]="isOpenNow ? 'bg-accent-400' : 'bg-gray-400'" aria-hidden="true"></span>
+          {{ (isOpenNow ? 'chat.statusOpen' : 'chat.statusClosed') | translate }}
+        </p>
+      </div>
+      <button type="button" (click)="toggle()" class="rounded p-1 text-white/80 hover:bg-white/10 hover:text-white"
+              [attr.aria-label]="'common.close' | translate">✕</button>
+    </header>
+
+    <!-- Mensajes -->
+    <div #thread class="flex-1 space-y-3 overflow-y-auto bg-gray-50 px-4 py-4">
+      <p *ngIf="!ready" class="text-center text-xs text-gray-500">{{ 'common.loading' | translate }}</p>
+
+      <div *ngFor="let m of messages; trackBy: trackMsg" class="flex"
+           [ngClass]="(m.sender === 'visitor' || m.sender === 'client') ? 'justify-end' : 'justify-start'">
+        <div class="max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed"
+             [ngClass]="{
+               'bg-brand-600 text-white rounded-br-sm': m.sender === 'visitor' || m.sender === 'client',
+               'bg-white border border-gray-200 text-gray-800 rounded-bl-sm': m.sender === 'bot',
+               'bg-amber-50 border border-amber-200 text-amber-900 text-xs w-full max-w-full': m.sender === 'system',
+               'bg-accent-50 border border-accent-200 text-gray-800 rounded-bl-sm': m.sender === 'staff'
+             }">
+          <p *ngIf="m.sender === 'staff'" class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-accent-700">
+            {{ 'chat.fromStaff' | translate }}
+          </p>
+          <span class="whitespace-pre-line">{{ m.body }}</span>
+        </div>
+      </div>
+
+      <!-- Preguntas sugeridas -->
+      <div *ngIf="ready && messages.length <= 1 && suggestions.length" class="pt-1">
+        <p class="mb-2 text-xs font-medium text-gray-500">{{ 'chat.suggestions' | translate }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button *ngFor="let s of suggestions" type="button" (click)="askSuggestion(s)"
+                  class="rounded-full border border-brand-200 bg-white px-3 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50">
+            {{ (translateLang === 'en' ? s.question_en : s.question_es) }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulario de contacto (visitante que pide una persona) -->
+    <div *ngIf="phase === 'contact'" class="border-t border-gray-200 bg-white px-4 py-3">
+      <p class="mb-2 text-xs text-gray-600">
+        {{ (isOpenNow ? 'chat.contactIntroOpen' : 'chat.contactIntroClosed') | translate }}
+      </p>
+      <div class="space-y-2">
+        <input class="input !py-1.5 !text-sm" [(ngModel)]="contact.name" name="chatName"
+               [placeholder]="'contact.name' | translate" />
+        <input class="input !py-1.5 !text-sm" type="email" [(ngModel)]="contact.email" name="chatEmail"
+               [placeholder]="'contact.email' | translate" />
+        <input class="input !py-1.5 !text-sm" type="tel" [(ngModel)]="contact.phone" name="chatPhone"
+               [placeholder]="'contact.phone' | translate" />
+        <p *ngIf="contactError" class="field-error">{{ contactError }}</p>
+        <div class="flex gap-2">
+          <button type="button" class="btn-secondary flex-1 !py-1.5 text-xs" (click)="phase = 'chat'">
+            {{ 'common.cancel' | translate }}
+          </button>
+          <button type="button" class="btn-primary flex-1 !py-1.5 text-xs" (click)="submitContact()" [disabled]="sending">
+            {{ sending ? ('common.saving' | translate) : ('chat.contactSend' | translate) }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra inferior -->
+    <div *ngIf="phase === 'chat'" class="border-t border-gray-200 bg-white">
+      <!-- Acciones -->
+      <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 px-3 py-2">
+        <button *ngIf="!humanRequested" type="button" (click)="requestHuman()"
+                class="rounded-full border border-gray-300 px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">
+          {{ 'chat.talkToPerson' | translate }}
+        </button>
+        <span *ngIf="humanRequested && !humanJoined"
+              class="inline-flex items-center gap-1.5 rounded-full border border-accent-200 bg-accent-50 px-2.5 py-1 text-[11px] font-medium text-accent-700">
+          <span class="inline-block h-1.5 w-1.5 rounded-full bg-accent-500" aria-hidden="true"></span>
+          {{ 'chat.inQueue' | translate }}
+        </span>
+        <a *ngIf="!signedIn" routerLink="/auth/login" (click)="open = false"
+           class="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-medium text-brand-700 hover:bg-brand-100">
+          {{ 'chat.signIn' | translate }}
+        </a>
+        <a [href]="'tel:' + biz.phoneHref"
+           class="rounded-full border border-gray-300 px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">
+          {{ biz.phone }}
+        </a>
+      </div>
+
+      <form (ngSubmit)="send()" class="flex items-end gap-2 px-3 py-2">
+        <textarea [(ngModel)]="draft" name="chatDraft" rows="1"
+                  class="input max-h-24 min-h-[2.25rem] flex-1 resize-none !py-1.5 !text-sm"
+                  [placeholder]="'chat.placeholder' | translate"
+                  (keydown.enter)="$event.preventDefault(); send()"></textarea>
+        <button type="submit" class="btn-primary !px-3 !py-1.5 text-xs" [disabled]="sending || !draft.trim()">
+          {{ 'chat.send' | translate }}
+        </button>
+      </form>
+      <p class="px-3 pb-2 text-[10px] leading-snug text-gray-400">{{ 'chat.disclaimer' | translate }}</p>
+    </div>
+  </div>
+
+  <!-- Burbuja -->
+  <button type="button" (click)="toggle()"
+          class="fixed bottom-5 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-2xl text-white shadow-lg transition hover:bg-brand-700 sm:right-6"
+          [attr.aria-label]="'chat.title' | translate">
+    <span aria-hidden="true">{{ open ? '✕' : '💬' }}</span>
+    <span *ngIf="!open && unread"
+          class="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[11px] font-bold">
+      {{ unread }}
+    </span>
+  </button>
+</ng-container>

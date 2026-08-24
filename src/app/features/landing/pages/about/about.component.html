@@ -1,0 +1,82 @@
+<section class="bg-gradient-to-br from-brand-700 to-brand-800">
+  <div class="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+    <h1 class="text-4xl font-extrabold tracking-tight text-white">{{ 'about.title' | translate }}</h1>
+    <p class="mt-4 max-w-2xl text-lg text-brand-50">
+      {{ 'about.lead' | translate: { years: biz.yearsExperience } }}
+    </p>
+  </div>
+</section>
+
+<section class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+  <div class="grid gap-10 lg:grid-cols-5 lg:items-start">
+    <div class="space-y-4 text-gray-700 lg:col-span-3">
+      <p>{{ 'about.p1' | translate: { years: biz.yearsExperience } }}</p>
+      <p>{{ 'about.p2' | translate }}</p>
+      <address class="mt-6 rounded-xl border border-gray-200 bg-white p-4 text-sm not-italic text-gray-600">
+        <p class="font-semibold text-gray-900">{{ brandName }}</p>
+        <p>{{ biz.addressLine1 }} · {{ biz.addressLine2 }}</p>
+        <p>
+          <a [href]="'tel:' + biz.phoneHref" class="text-brand-600 hover:underline">{{ biz.phone }}</a> ·
+          <a [href]="'mailto:' + biz.email" class="break-all text-brand-600 hover:underline">{{ biz.email }}</a>
+        </p>
+      </address>
+    </div>
+    <figure class="lg:col-span-2">
+      <img [src]="officePhoto" [alt]="'about.officePhotoAlt' | translate" width="700" height="780"
+           class="w-full rounded-xl object-cover shadow-sm" loading="lazy" />
+      <figcaption class="mt-2 text-xs text-gray-500">{{ 'about.officePhotoAlt' | translate }}</figcaption>
+    </figure>
+  </div>
+
+  <div class="mt-12 grid gap-6 sm:grid-cols-3">
+    <div class="card text-center">
+      <p class="text-3xl font-extrabold text-brand-600">{{ biz.yearsExperience }}+</p>
+      <p class="mt-1 text-sm text-gray-600">{{ 'landing.statYears' | translate }}</p>
+    </div>
+    <div class="card text-center">
+      <p class="text-3xl font-extrabold text-brand-600">{{ biz.clientsServed }}+</p>
+      <p class="mt-1 text-sm text-gray-600">{{ 'landing.statClients' | translate }}</p>
+    </div>
+    <div class="card text-center">
+      <p class="text-3xl font-extrabold text-brand-600">EN · ES</p>
+      <p class="mt-1 text-sm text-gray-600">{{ 'landing.statBilingual' | translate }}</p>
+    </div>
+  </div>
+</section>
+
+<!-- Equipo -->
+<section class="border-y border-gray-200 bg-white">
+  <div class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+    <h2 class="text-2xl font-extrabold text-gray-900">{{ 'about.teamTitle' | translate }}</h2>
+    <div class="mt-8 grid gap-6 md:grid-cols-3">
+      <div *ngFor="let m of team" class="card !p-0 overflow-hidden">
+        <img [src]="m.img" [alt]="m.name" width="450" height="600"
+             class="h-64 w-full object-cover object-top" loading="lazy" />
+        <div class="p-5">
+        <h3 class="font-semibold text-gray-900">{{ m.name }}</h3>
+        <p class="text-sm font-medium text-brand-600">{{ 'about.team.' + m.key + '.role' | translate }}</p>
+        <p class="mt-2 text-sm text-gray-600">{{ 'about.team.' + m.key + '.bio' | translate }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Valores -->
+<section class="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+  <h2 class="text-2xl font-extrabold text-gray-900">{{ 'about.valuesTitle' | translate }}</h2>
+  <div class="mt-8 grid gap-6 md:grid-cols-3">
+    <div *ngFor="let v of values" class="flex gap-4">
+      <span class="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-full bg-accent-100 text-sm font-bold text-accent-700" aria-hidden="true">✓</span>
+      <div>
+        <h3 class="font-semibold text-gray-900">{{ 'about.values.' + v + '.title' | translate }}</h3>
+        <p class="mt-1 text-sm text-gray-600">{{ 'about.values.' + v + '.desc' | translate }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-10 flex flex-wrap gap-3">
+    <a routerLink="/formulario" class="btn-primary">{{ 'landing.ctaPrimary' | translate }}</a>
+    <a routerLink="/contact" class="btn-secondary">{{ 'landing.ctaSecondary' | translate }}</a>
+  </div>
+</section>

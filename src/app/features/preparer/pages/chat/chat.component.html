@@ -1,0 +1,135 @@
+<section class="mx-auto max-w-6xl">
+  <header class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">{{ 'chatAdmin.title' | translate }}</h1>
+      <p class="mt-1 text-sm text-gray-600">{{ 'chatAdmin.subtitle' | translate }}</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span *ngIf="pending" class="badge bg-red-100 text-red-700">
+        {{ 'chatAdmin.pending' | translate: { n: pending } }}
+      </span>
+      <button type="button" class="btn-secondary !py-1.5 text-xs" (click)="reload()">
+        {{ 'chatAdmin.refresh' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <div *ngIf="error" class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ error }}</div>
+
+  <!-- Filtros -->
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    <button *ngFor="let f of ['all', 'waiting', 'public', 'client']" type="button" (click)="filter = $any(f)"
+            class="rounded-full border px-3 py-1 text-xs font-medium"
+            [ngClass]="filter === f ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'">
+      {{ 'chatAdmin.filter.' + f | translate }}
+    </button>
+    <label class="ml-2 flex cursor-pointer items-center gap-2 text-xs text-gray-600">
+      <input type="checkbox" class="h-4 w-4 rounded border-gray-300"
+             [(ngModel)]="includeClosed" name="closed" (ngModelChange)="reload()" />
+      {{ 'chatAdmin.showClosed' | translate }}
+    </label>
+  </div>
+
+  <p *ngIf="loading" class="text-sm text-gray-500">{{ 'common.loading' | translate }}</p>
+
+  <div *ngIf="!loading" class="grid gap-4 lg:grid-cols-3">
+    <!-- Lista -->
+    <div class="lg:col-span-1">
+      <div class="max-h-[36rem] overflow-y-auto rounded-xl border border-gray-200 bg-white">
+        <p *ngIf="!visible.length" class="p-4 text-sm text-gray-500">{{ 'chatAdmin.empty' | translate }}</p>
+        <button *ngFor="let c of visible; trackBy: trackConv" type="button" (click)="select(c)"
+                class="block w-full border-b border-gray-100 px-4 py-3 text-left last:border-0 hover:bg-gray-50"
+                [class.bg-brand-50]="selected?.id === c.id">
+          <div class="flex items-start justify-between gap-2">
+            <span class="truncate text-sm font-semibold text-gray-900">{{ who(c) }}</span>
+            <span *ngIf="c.staff_unread" class="mt-1 h-2 w-2 flex-none rounded-full bg-red-500" aria-hidden="true"></span>
+          </div>
+          <div class="mt-1 flex flex-wrap items-center gap-1.5">
+            <span class="badge text-[10px]"
+                  [ngClass]="c.kind === 'client' ? 'bg-brand-100 text-brand-700' : 'bg-gray-100 text-gray-600'">
+              {{ 'chatAdmin.kind.' + c.kind | translate }}
+            </span>
+            <span class="badge text-[10px]"
+                  [ngClass]="{
+                    'bg-amber-100 text-amber-800': c.status === 'waiting',
+                    'bg-accent-100 text-accent-700': c.status === 'human',
+                    'bg-gray-100 text-gray-500': c.status === 'bot' || c.status === 'closed'
+                  }">
+              {{ 'chatAdmin.status.' + c.status | translate }}
+            </span>
+            <span *ngIf="c.after_hours" class="badge bg-gray-100 text-[10px] text-gray-600">
+              {{ 'chatAdmin.afterHours' | translate }}
+            </span>
+          </div>
+          <p class="mt-1 text-[11px] text-gray-400">{{ c.last_message_at | date: 'short' }}</p>
+        </button>
+      </div>
+    </div>
+
+    <!-- Conversación -->
+    <div class="lg:col-span-2">
+      <div *ngIf="!selected" class="card text-sm text-gray-500">{{ 'chatAdmin.pick' | translate }}</div>
+
+      <div *ngIf="selected" class="flex max-h-[36rem] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <!-- Cabecera de la conversación -->
+        <header class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-200 px-4 py-3">
+          <div class="min-w-0">
+            <p class="font-semibold text-gray-900">{{ who(selected) }}</p>
+            <p class="mt-0.5 text-xs text-gray-500">
+              <span *ngIf="selected.visitor_email">{{ selected.visitor_email }}</span>
+              <span *ngIf="selected.visitor_email && selected.visitor_phone"> · </span>
+              <span *ngIf="selected.visitor_phone">{{ selected.visitor_phone }}</span>
+              <span *ngIf="!selected.visitor_email && !selected.visitor_phone && !selected.user_id">
+                {{ 'chatAdmin.noContact' | translate }}
+              </span>
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <a *ngIf="selected.visitor_email" [href]="'mailto:' + selected.visitor_email"
+               class="rounded border border-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+              {{ 'contacts.sendEmail' | translate }}
+            </a>
+            <button *ngIf="selected.status !== 'closed'" type="button" (click)="close()"
+                    class="rounded border border-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+              {{ 'chatAdmin.close' | translate }}
+            </button>
+            <button *ngIf="selected.status === 'closed'" type="button" (click)="reopen()"
+                    class="rounded border border-gray-200 px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50">
+              {{ 'chatAdmin.reopen' | translate }}
+            </button>
+          </div>
+        </header>
+
+        <!-- Mensajes -->
+        <div class="flex-1 space-y-3 overflow-y-auto bg-gray-50 px-4 py-4">
+          <p *ngIf="loadingThread" class="text-center text-xs text-gray-500">{{ 'common.loading' | translate }}</p>
+          <div *ngFor="let m of messages; trackBy: trackMsg" class="flex"
+               [ngClass]="m.sender === 'staff' ? 'justify-end' : 'justify-start'">
+            <div class="max-w-[80%] rounded-2xl px-3 py-2 text-sm"
+                 [ngClass]="{
+                   'bg-brand-600 text-white': m.sender === 'staff',
+                   'bg-white border border-gray-200 text-gray-800': m.sender === 'visitor' || m.sender === 'client',
+                   'bg-white border border-dashed border-gray-300 text-gray-600': m.sender === 'bot',
+                   'w-full max-w-full bg-amber-50 border border-amber-200 text-amber-900 text-xs': m.sender === 'system'
+                 }">
+              <p class="mb-1 text-[10px] font-semibold uppercase tracking-wide opacity-70">
+                {{ 'chatAdmin.sender.' + m.sender | translate }} · {{ m.created_at | date: 'short' }}
+              </p>
+              <span class="whitespace-pre-line">{{ m.body }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Responder -->
+        <form (ngSubmit)="send()" class="flex items-end gap-2 border-t border-gray-200 px-4 py-3">
+          <textarea [(ngModel)]="reply" name="reply" rows="2"
+                    class="input flex-1 resize-none !text-sm"
+                    [placeholder]="'chatAdmin.replyPlaceholder' | translate"></textarea>
+          <button type="submit" class="btn-primary" [disabled]="sending || !reply.trim()">
+            {{ sending ? ('common.saving' | translate) : ('chatAdmin.reply' | translate) }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

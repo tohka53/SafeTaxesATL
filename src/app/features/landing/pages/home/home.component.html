@@ -1,13 +1,25 @@
+<!-- Aviso de temporada -->
+<div *ngIf="biz.seasonOpenDate" class="bg-accent-600 text-white">
+  <div class="mx-auto flex max-w-7xl flex-col items-center justify-center gap-x-3 gap-y-1 px-4 py-2.5 text-center text-sm sm:flex-row sm:px-6 lg:px-8">
+    <span class="font-semibold">{{ 'landing.seasonTitle' | translate: { year: biz.taxYear } }}</span>
+    <span class="hidden sm:inline" aria-hidden="true">·</span>
+    <span>{{ 'landing.seasonOpen' | translate: { date: biz.seasonOpenDate } }}</span>
+    <a [href]="'tel:' + biz.phoneHref" class="font-semibold underline underline-offset-2 hover:text-accent-50">
+      {{ 'landing.callUs' | translate }} {{ biz.phone }}
+    </a>
+  </div>
+</div>
+
 <!-- Hero -->
 <section class="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-brand-800">
   <div class="absolute inset-0 opacity-10" style="background-image:radial-gradient(circle at 20% 20%, white 1px, transparent 1px); background-size:24px 24px"></div>
-  <div class="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-    <div class="max-w-2xl">
-      <span class="badge bg-white/15 text-white">{{ 'app.tagline' | translate }}</span>
+  <div class="relative mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-5 lg:px-8 lg:py-24">
+    <div class="lg:col-span-3">
+      <span class="badge bg-white/15 text-white">{{ 'landing.heroBadge' | translate }}</span>
       <h1 class="mt-4 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
         {{ 'landing.heroTitle' | translate }}
       </h1>
-      <p class="mt-4 text-lg text-brand-100">{{ 'landing.heroSubtitle' | translate }}</p>
+      <p class="mt-4 max-w-xl text-lg text-brand-50">{{ 'landing.heroSubtitle' | translate }}</p>
       <div class="mt-8 flex flex-wrap gap-3">
         <a routerLink="/formulario" class="btn bg-white text-brand-700 hover:bg-brand-50">
           {{ 'landing.ctaPrimary' | translate }}
@@ -16,53 +28,210 @@
           {{ 'landing.ctaSecondary' | translate }}
         </a>
       </div>
+
+      <!-- Cifras -->
+      <dl class="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-white/20 pt-6">
+        <div>
+          <dt class="text-2xl font-extrabold text-white">{{ biz.yearsExperience }}+</dt>
+          <dd class="mt-1 text-xs uppercase tracking-wide text-brand-100">{{ 'landing.statYears' | translate }}</dd>
+        </div>
+        <div>
+          <dt class="text-2xl font-extrabold text-white">{{ biz.clientsServed }}+</dt>
+          <dd class="mt-1 text-xs uppercase tracking-wide text-brand-100">{{ 'landing.statClients' | translate }}</dd>
+        </div>
+        <div>
+          <dt class="text-2xl font-extrabold text-white">EN · ES</dt>
+          <dd class="mt-1 text-xs uppercase tracking-wide text-brand-100">{{ 'landing.statBilingual' | translate }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- Tarjeta de contacto rápido -->
+    <div class="lg:col-span-2">
+      <div class="overflow-hidden rounded-2xl bg-white shadow-lg">
+        <img [src]="officePhoto" [alt]="'landing.officePhotoAlt' | translate" width="700" height="780"
+             class="h-44 w-full object-cover object-top" loading="lazy" />
+        <div class="p-6">
+        <h2 class="text-base font-bold text-gray-900">{{ 'landing.visitUs' | translate }}</h2>
+        <address class="mt-3 space-y-1 text-sm not-italic text-gray-600">
+          <p class="font-medium text-gray-900">{{ biz.addressLine1 }}</p>
+          <p>{{ biz.addressLine2 }}</p>
+        </address>
+        <dl class="mt-4 space-y-2 text-sm">
+          <div class="flex justify-between gap-4">
+            <dt class="text-gray-500">{{ 'contact.phone' | translate }}</dt>
+            <dd><a [href]="'tel:' + biz.phoneHref" class="font-semibold text-brand-600 hover:underline">{{ biz.phone }}</a></dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-gray-500">{{ 'biz.fax' | translate }}</dt>
+            <dd class="text-gray-800">{{ biz.fax }}</dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-gray-500">{{ 'contact.email' | translate }}</dt>
+            <dd><a [href]="'mailto:' + biz.email" class="break-all text-brand-600 hover:underline">{{ biz.email }}</a></dd>
+          </div>
+        </dl>
+        <div class="mt-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
+          <p><span class="font-medium text-gray-900">{{ 'biz.monFri' | translate }}</span> {{ biz.hoursWeekdays }}</p>
+          <p><span class="font-medium text-gray-900">{{ 'biz.sat' | translate }}</span> {{ biz.hoursSaturday }}</p>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <a [href]="'https://wa.me/' + biz.whatsappNumber" target="_blank" rel="noopener noreferrer" class="btn-secondary !py-2 text-xs">WhatsApp</a>
+          <a [href]="biz.messengerUrl" target="_blank" rel="noopener noreferrer" class="btn-secondary !py-2 text-xs">Messenger</a>
+        </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- Services -->
+<!-- Servicios -->
 <section id="services" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-  <h2 class="text-center text-3xl font-extrabold text-gray-900">{{ 'landing.servicesTitle' | translate }}</h2>
-  <div class="mt-10 grid gap-6 md:grid-cols-3">
-    <div class="card transition hover:shadow-md">
-      <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-brand-100 text-xl">🧾</div>
-      <h3 class="text-lg font-semibold text-gray-900">{{ 'landing.service1Title' | translate }}</h3>
-      <p class="mt-2 text-sm text-gray-600">{{ 'landing.service1Desc' | translate }}</p>
-    </div>
-    <div class="card transition hover:shadow-md">
-      <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-brand-100 text-xl">👨‍👩‍👧</div>
-      <h3 class="text-lg font-semibold text-gray-900">{{ 'landing.service2Title' | translate }}</h3>
-      <p class="mt-2 text-sm text-gray-600">{{ 'landing.service2Desc' | translate }}</p>
-    </div>
-    <div class="card transition hover:shadow-md">
-      <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-brand-100 text-xl">💼</div>
-      <h3 class="text-lg font-semibold text-gray-900">{{ 'landing.service3Title' | translate }}</h3>
-      <p class="mt-2 text-sm text-gray-600">{{ 'landing.service3Desc' | translate }}</p>
-    </div>
+  <div class="text-center">
+    <h2 class="text-3xl font-extrabold text-gray-900">{{ 'landing.servicesTitle' | translate }}</h2>
+    <p class="mx-auto mt-3 max-w-2xl text-gray-600">{{ 'landing.servicesSubtitle' | translate }}</p>
   </div>
-  <div class="mt-10 text-center">
-    <a routerLink="/formulario" class="btn-primary">{{ 'landing.ctaPrimary' | translate }}</a>
+  <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <a *ngFor="let s of services" routerLink="/services" [fragment]="s.anchor"
+       class="group flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md hover:ring-1 hover:ring-brand-200">
+      <img [src]="s.img" [alt]="'landing.svc.' + s.key + '.title' | translate" width="500" height="300"
+           class="h-40 w-full object-cover transition group-hover:brightness-105" loading="lazy" />
+      <div class="flex flex-1 flex-col p-5">
+        <h3 class="text-lg font-semibold text-gray-900">{{ 'landing.svc.' + s.key + '.title' | translate }}</h3>
+        <p class="mt-2 flex-1 text-sm text-gray-600">{{ 'landing.svc.' + s.key + '.desc' | translate }}</p>
+        <span class="mt-4 text-sm font-semibold text-brand-600">{{ 'landing.seeMore' | translate }} →</span>
+      </div>
+    </a>
   </div>
 </section>
 
-<!-- Steps + trust -->
+<!-- Por qué elegirnos -->
 <section class="bg-white">
-  <div class="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8">
+  <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+    <h2 class="text-center text-3xl font-extrabold text-gray-900">{{ 'landing.whyTitle' | translate }}</h2>
+    <div class="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div *ngFor="let r of reasons" class="flex gap-4">
+        <span class="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-full bg-accent-100 text-sm font-bold text-accent-700" aria-hidden="true">✓</span>
+        <div>
+          <h3 class="font-semibold text-gray-900">
+            {{ 'landing.why.' + r + '.title' | translate: { years: biz.yearsExperience, clients: biz.clientsServed } }}
+          </h3>
+          <p class="mt-1 text-sm text-gray-600">
+            {{ 'landing.why.' + r + '.desc' | translate: { years: biz.yearsExperience, clients: biz.clientsServed } }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Protocolo de atención -->
+<section class="border-y border-gray-200 bg-gray-50">
+  <div class="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8">
     <div>
       <h2 class="text-2xl font-extrabold text-gray-900">{{ 'landing.stepsTitle' | translate }}</h2>
-      <ol class="mt-6 space-y-4">
-        <li class="flex gap-4"><span class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">1</span><p class="pt-1 text-gray-700">{{ 'landing.step1' | translate }}</p></li>
-        <li class="flex gap-4"><span class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">2</span><p class="pt-1 text-gray-700">{{ 'landing.step2' | translate }}</p></li>
-        <li class="flex gap-4"><span class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">3</span><p class="pt-1 text-gray-700">{{ 'landing.step3' | translate }}</p></li>
+      <p class="mt-2 text-gray-600">{{ 'landing.stepsSubtitle' | translate }}</p>
+      <ol class="mt-6 space-y-5">
+        <li *ngFor="let s of steps; let i = index" class="flex gap-4">
+          <span class="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{{ i + 1 }}</span>
+          <div>
+            <p class="font-semibold text-gray-900">{{ 'landing.steps.' + s + '.title' | translate }}</p>
+            <p class="mt-1 text-sm text-gray-600">
+              {{ 'landing.steps.' + s + '.desc' | translate: { weeks: biz.documentsLeadWeeks } }}
+            </p>
+          </div>
+        </li>
       </ol>
     </div>
+
     <div>
-      <h2 class="text-2xl font-extrabold text-gray-900">{{ 'landing.trustTitle' | translate }}</h2>
-      <ul class="mt-6 space-y-3">
-        <li class="flex items-center gap-3 text-gray-700"><span class="text-accent-600">✔</span> {{ 'landing.trust1' | translate }}</li>
-        <li class="flex items-center gap-3 text-gray-700"><span class="text-accent-600">✔</span> {{ 'landing.trust2' | translate }}</li>
-        <li class="flex items-center gap-3 text-gray-700"><span class="text-accent-600">✔</span> {{ 'landing.trust3' | translate }}</li>
-      </ul>
+      <div class="rounded-xl border-l-4 border-amber-400 bg-amber-50 p-5">
+        <h3 class="font-bold text-amber-900">{{ 'landing.protocolTitle' | translate }}</h3>
+        <p class="mt-2 text-sm text-amber-800">
+          {{ 'landing.protocolBody' | translate: { weeks: biz.documentsLeadWeeks } }}
+        </p>
+      </div>
+
+      <h3 class="mt-8 text-lg font-bold text-gray-900">{{ 'landing.deliveryTitle' | translate }}</h3>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        <div *ngFor="let m of deliveryMethods" class="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-4">
+          <span class="text-lg" aria-hidden="true">{{ m.icon }}</span>
+          <div>
+            <p class="text-sm font-semibold text-gray-900">{{ 'landing.delivery.' + m.key + '.title' | translate }}</p>
+            <p class="mt-0.5 text-xs text-gray-600">
+              {{ 'landing.delivery.' + m.key + '.desc' | translate: { address: biz.addressLine1 + ', ' + biz.addressLine2, email: biz.email, fax: biz.fax } }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <a routerLink="/formulario" class="btn-primary mt-6">{{ 'landing.ctaPrimary' | translate }}</a>
+    </div>
+  </div>
+</section>
+
+<!-- Enlaces del IRS -->
+<section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+  <h2 class="text-2xl font-extrabold text-gray-900">{{ 'landing.linksTitle' | translate }}</h2>
+  <div class="mt-6 grid gap-4 md:grid-cols-3">
+    <a *ngFor="let l of irsLinks" [href]="l.url" target="_blank" rel="noopener noreferrer"
+       class="card transition hover:shadow-md hover:ring-1 hover:ring-brand-200">
+      <h3 class="font-semibold text-gray-900">{{ 'landing.links.' + l.key + '.title' | translate }}</h3>
+      <p class="mt-1 text-sm text-gray-600">{{ 'landing.links.' + l.key + '.desc' | translate }}</p>
+      <span class="mt-3 inline-block text-sm font-semibold text-brand-600">irs.gov ↗</span>
+    </a>
+  </div>
+</section>
+
+<!-- Reseñas -->
+<section class="bg-white">
+  <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+    <h2 class="text-center text-3xl font-extrabold text-gray-900">{{ 'landing.reviewsTitle' | translate }}</h2>
+    <!-- Reseñas administradas desde el panel (admin → Comentarios) -->
+    <div *ngIf="useDbReviews" class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <figure *ngFor="let r of dbReviews" class="card flex h-full flex-col">
+        <div class="text-sm text-accent-600" aria-hidden="true">{{ stars(r.rating) }}</div>
+        <blockquote class="mt-3 flex-1 text-sm leading-relaxed text-gray-700">{{ text(r) }}</blockquote>
+        <figcaption class="mt-4 flex items-center gap-3">
+          <span class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-brand-100 text-sm font-bold uppercase text-brand-700" aria-hidden="true">
+            {{ initial(r.author) }}
+          </span>
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-semibold text-gray-900">{{ r.author }}</span>
+            <span *ngIf="r.role_label" class="block truncate text-xs text-gray-500">{{ r.role_label }}</span>
+          </span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <!-- Respaldo mientras la tabla site_reviews esté vacía -->
+    <div *ngIf="!useDbReviews" class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <figure *ngFor="let r of fallbackReviews" class="card flex h-full flex-col">
+        <div class="text-sm text-accent-600" aria-hidden="true">★★★★★</div>
+        <blockquote class="mt-3 flex-1 text-sm leading-relaxed text-gray-700">
+          {{ 'landing.reviews.' + r + '.text' | translate }}
+        </blockquote>
+        <figcaption class="mt-4 flex items-center gap-3">
+          <span class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-brand-100 text-sm font-bold uppercase text-brand-700" aria-hidden="true">
+            {{ initial('landing.reviews.' + r + '.author' | translate) }}
+          </span>
+          <span class="text-sm font-semibold text-gray-900">{{ 'landing.reviews.' + r + '.author' | translate }}</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- CTA final -->
+<section class="bg-brand-700">
+  <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 py-12 text-center sm:px-6 lg:flex-row lg:px-8 lg:text-left">
+    <div>
+      <h2 class="text-2xl font-extrabold text-white">{{ 'landing.finalCtaTitle' | translate }}</h2>
+      <p class="mt-2 text-brand-100">{{ 'landing.finalCtaBody' | translate }}</p>
+    </div>
+    <div class="flex flex-wrap justify-center gap-3">
+      <a routerLink="/formulario" class="btn bg-white text-brand-700 hover:bg-brand-50">{{ 'landing.ctaPrimary' | translate }}</a>
+      <a [href]="'tel:' + biz.phoneHref" class="btn border border-white/40 text-white hover:bg-white/10">{{ biz.phone }}</a>
     </div>
   </div>
 </section>

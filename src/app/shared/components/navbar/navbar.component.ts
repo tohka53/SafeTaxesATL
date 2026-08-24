@@ -2,8 +2,8 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { AuthService } from '@core/services/auth.service';
-import { UserRole } from '@core/models/user-role.enum';
-import { environment } from '@env/environment';
+import { UserRole, isStaffRole } from '@core/models/user-role.enum';
+import { SettingsService } from '@core/services/settings.service';
 
 @Component({
   selector: 'app-navbar',
@@ -11,17 +11,24 @@ import { environment } from '@env/environment';
 })
 export class NavbarComponent {
   readonly UserRole = UserRole;
-  readonly brandName = environment.brandName;
-  readonly brandInitials = environment.brandInitials;
   mobileOpen = false;
 
   constructor(
     public readonly auth: AuthService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly settings: SettingsService
   ) {}
 
+  /** Datos del despacho: base de datos con respaldo en environment.ts. */
+  get biz() {
+    return this.settings.biz;
+  }
+  get brandName(): string {
+    return this.settings.biz.brandName;
+  }
+
   isStaff(role: UserRole | null): boolean {
-    return role === UserRole.Preparer || role === UserRole.Admin;
+    return isStaffRole(role);
   }
 
   async logout(): Promise<void> {

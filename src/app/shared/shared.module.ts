@@ -12,6 +12,8 @@ import { ProcessStepperComponent } from './components/process-stepper/process-st
 import { ClientProfileFormComponent } from './components/client-profile-form/client-profile-form.component';
 import { ShellComponent } from './components/shell/shell.component';
 import { DynamicFormComponent } from './components/dynamic-form/dynamic-form.component';
+import { FileUploadComponent } from './components/file-upload/file-upload.component';
+import { ChatWidgetComponent } from './components/chat-widget/chat-widget.component';
 import { UsPhoneDirective } from './directives/us-phone.directive';
 
 const SHARED_COMPONENTS = [
@@ -23,6 +25,8 @@ const SHARED_COMPONENTS = [
   ClientProfileFormComponent,
   ShellComponent,
   DynamicFormComponent,
+  FileUploadComponent,
+  ChatWidgetComponent,
   UsPhoneDirective
 ];
 

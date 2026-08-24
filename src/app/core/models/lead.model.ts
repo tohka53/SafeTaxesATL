@@ -30,4 +30,23 @@ export interface Lead {
   source: string;
   status: LeadStatus;
   created_at?: string;
+
+  // --- Quién lo envió -------------------------------------------------------
+  // Nombre y correo son obligatorios en el formulario público, así que estas
+  // dos columnas están siempre pobladas y son lo que se muestra en la bandeja.
+  // Los campos `full_name` / `email` de arriba salen del contenido del
+  // formulario y pueden ser de otra persona: en el alta de un empleado, por
+  // ejemplo, el del empleado, no el del contable que lo manda.
+  /** Cuenta que lo envió; null si iba sin sesión. */
+  user_id?: string | null;
+  submitted_name?: string | null;
+  submitted_email?: string | null;
+  /** Enlace usado (`formsc`, `formispa`…), o null si entró por /formulario/:type. */
+  form_slug?: string | null;
+}
+
+/** Lo que el visitante declara de sí mismo al enviar un formulario público. */
+export interface Submitter {
+  name: string;
+  email: string;
 }

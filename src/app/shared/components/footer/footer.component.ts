@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-import { environment } from '@env/environment';
+import { SettingsService } from '@core/services/settings.service';
 
 @Component({
   selector: 'app-footer',
@@ -8,6 +8,16 @@ import { environment } from '@env/environment';
 })
 export class FooterComponent {
   readonly year = new Date().getFullYear();
-  readonly brandName = environment.brandName;
-  readonly brandInitials = environment.brandInitials;
+
+  constructor(private readonly settings: SettingsService) {}
+
+  get biz() {
+    return this.settings.biz;
+  }
+  get brandName(): string {
+    return this.settings.biz.brandName;
+  }
+  get brandShortName(): string {
+    return this.settings.biz.brandShortName;
+  }
 }

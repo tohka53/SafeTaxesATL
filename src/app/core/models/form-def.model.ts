@@ -3,14 +3,30 @@
  * fields and rendered by DynamicFormComponent, so adding/adjusting a form is
  * a data change — no new component.
  *
- * The 6 default form types below (`DEFAULT_FORM_DEFINITIONS`) are seed data
- * only, used to populate the `form_definitions` Supabase table on first
- * install (see supabase/migration-form-definitions.sql). At runtime the app
- * NEVER reads this constant — it reads from Supabase via FormDefService
+ * The 6 form types below (`DEFAULT_FORM_DEFINITIONS`) reproduce the forms
+ * that Qualitech Professional Services publishes at
+ * formsqualitechboston.vercel.app, inside this system, so submissions are
+ * stored (and reviewable by the preparer) instead of being loose PDFs:
+ *
+ *   /formsc     -> schedule_c       Self Employed Clients (Schedule C)
+ *   /formprode  -> real_estate      Multifamily Property Owners
+ *   /formbink   -> business_intake  New Business Customer
+ *   /formcare   -> daycare          Daycare Deductions
+ *   /formemp    -> employee         Employee Setup Sheet
+ *   /formcpay   -> payroll          Company Payroll Setup
+ *   /formen, /formispa -> client_profile (see CLIENT_PROFILE_FORM_DEF below)
+ *
+ * Groups of checkboxes in the originals become a single `select` here, since
+ * they were mutually exclusive (pay type, filing status, entity type…).
+ * The photo/ID upload of the Employee sheet is NOT a form field: clients
+ * attach it through the documents feature of their portal account.
+ *
+ * This constant is seed data only, used to populate the `form_definitions`
+ * Supabase table (see supabase/migration-qualitech-forms.sql). At runtime the
+ * app NEVER reads it — it reads from Supabase via FormDefService
  * (src/app/core/services/form-def.service.ts), so preparer/admin can add,
  * edit or remove forms and fields from the Form Builder UI without a code
- * deploy. This constant only documents the original shape / acts as a
- * reference if you ever need to re-run the seed migration.
+ * deploy.
  */
 export type FieldType =
   | 'text'
@@ -55,18 +71,19 @@ export interface FormDef {
 }
 
 /**
- * The rich "Client Profile" intake form is intentionally NOT in
- * form_definitions / the Form Builder — it's rendered by the dedicated
- * ClientProfileFormComponent (nested groups, dependents array, signatures,
- * its own PDF layout) instead of DynamicFormComponent, so its fields aren't
- * add/remove-editable from the UI. This constant is how the rest of the app
- * (the "start a new form" picker, form-type labels) still knows its id/title
- * without a form_definitions row.
+ * The rich "New Customer Form" intake (Qualitech's /formen and /formispa) is
+ * intentionally NOT in form_definitions / the Form Builder — it's rendered by
+ * the dedicated ClientProfileFormComponent (nested groups, dependents array,
+ * signatures, its own PDF layout) instead of DynamicFormComponent, so its
+ * fields aren't add/remove-editable from the UI. The English and Spanish
+ * versions are the same form: the language switcher swaps the labels.
+ * This constant is how the rest of the app (the "start a new form" picker,
+ * form-type labels) still knows its id/title without a form_definitions row.
  */
 export const CLIENT_PROFILE_FORM_DEF: FormDef = {
   id: 'client_profile',
-  es: 'Formulario de perfil del cliente (Intake)',
-  en: 'Client Profile (Intake)',
+  es: 'Formulario de cliente nuevo (Intake)',
+  en: 'New Customer Form (Intake)',
   icon: '🧾',
   custom: true,
   sections: []
@@ -76,8 +93,8 @@ export const CLIENT_PROFILE_FORM_DEF: FormDef = {
 export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
   {
     "id": "schedule_c",
-    "es": "Schedule C — Trabajo por cuenta propia",
-    "en": "Schedule C — Self-employed",
+    "es": "Cuenta propia (Schedule C)",
+    "en": "Self Employed Clients (Schedule C)",
     "icon": "💼",
     "sections": [
       {
@@ -93,20 +110,17 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "client",
             "es": "Cliente",
-            "en": "Client",
-            "type": "text"
+            "en": "Client"
           },
           {
             "name": "businessName",
             "es": "Nombre del negocio",
-            "en": "Business name",
-            "type": "text"
+            "en": "Business name"
           },
           {
             "name": "taxId",
             "es": "Tax ID / EIN",
-            "en": "Tax ID / EIN",
-            "type": "text"
+            "en": "Tax ID / EIN"
           },
           {
             "name": "email",
@@ -129,14 +143,12 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "vehicleName",
             "es": "Vehículo",
-            "en": "Vehicle name",
-            "type": "text"
+            "en": "Vehicle name"
           },
           {
             "name": "vehicleType",
             "es": "Tipo",
-            "en": "Type",
-            "type": "text"
+            "en": "Type"
           },
           {
             "name": "beginMileage",
@@ -318,8 +330,8 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
   },
   {
     "id": "real_estate",
-    "es": "Propiedad de bienes raíces",
-    "en": "Real Estate Property",
+    "es": "Propietarios de multifamiliares",
+    "en": "Multifamily Property Owners",
     "icon": "🏚️",
     "sections": [
       {
@@ -356,6 +368,12 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
             "name": "grossIncome",
             "es": "Ingreso bruto",
             "en": "Gross income",
+            "type": "money"
+          },
+          {
+            "name": "carryforwardLosses",
+            "es": "Pérdidas acumuladas",
+            "en": "Carryforward losses",
             "type": "money"
           },
           {
@@ -515,6 +533,12 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
             "type": "money"
           },
           {
+            "name": "others",
+            "es": "Otros",
+            "en": "Others",
+            "type": "money"
+          },
+          {
             "name": "otherExpense",
             "es": "Otros gastos",
             "en": "Other expense",
@@ -525,12 +549,6 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
             "es": "Gastos totales",
             "en": "Total expenses",
             "type": "money"
-          },
-          {
-            "name": "carryforwardLosses",
-            "es": "Pérdidas acumuladas",
-            "en": "Carryforward losses",
-            "type": "money"
           }
         ]
       }
@@ -538,8 +556,8 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
   },
   {
     "id": "business_intake",
-    "es": "Registro de negocio (Business Intake)",
-    "en": "Business Intake",
+    "es": "Negocio nuevo (Business Intake)",
+    "en": "New Business Customer",
     "icon": "🏢",
     "sections": [
       {
@@ -549,20 +567,28 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "businessName",
             "es": "Nombre del negocio",
-            "en": "Business name",
-            "type": "text"
+            "en": "Business name"
           },
           {
             "name": "businessFid",
             "es": "FID / EIN",
-            "en": "FID / EIN",
-            "type": "text"
+            "en": "FID / EIN"
+          },
+          {
+            "name": "fid",
+            "es": "FID estatal",
+            "en": "State FID"
           },
           {
             "name": "cid",
             "es": "CID",
-            "en": "CID",
-            "type": "text"
+            "en": "CID"
+          },
+          {
+            "name": "businessStartDate",
+            "es": "Fecha de inicio del negocio",
+            "en": "Business start date",
+            "type": "date"
           },
           {
             "name": "businessAddress",
@@ -586,14 +612,12 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "zip",
             "es": "Código postal",
-            "en": "ZIP",
-            "type": "text"
+            "en": "ZIP"
           },
           {
             "name": "website",
             "es": "Sitio web",
-            "en": "Website",
-            "type": "text"
+            "en": "Website"
           }
         ]
       },
@@ -604,8 +628,7 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "contactName",
             "es": "Nombre de contacto",
-            "en": "Contact name",
-            "type": "text"
+            "en": "Contact name"
           },
           {
             "name": "contactPhone",
@@ -620,6 +643,18 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
             "type": "tel"
           },
           {
+            "name": "contactFax",
+            "es": "Fax contacto",
+            "en": "Contact fax",
+            "type": "tel"
+          },
+          {
+            "name": "email",
+            "es": "Correo de contacto",
+            "en": "Contact email",
+            "type": "email"
+          },
+          {
             "name": "bizPhone",
             "es": "Tel. negocio",
             "en": "Business phone",
@@ -629,6 +664,12 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
             "name": "bizCell",
             "es": "Celular negocio",
             "en": "Business cell",
+            "type": "tel"
+          },
+          {
+            "name": "bizFax",
+            "es": "Fax negocio",
+            "en": "Business fax",
             "type": "tel"
           },
           {
@@ -650,22 +691,19 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
             "type": "bank"
           },
           {
-            "name": "accountNumber",
-            "es": "Número de cuenta",
-            "en": "Account number",
-            "type": "text"
-          },
-          {
             "name": "rtn",
             "es": "Número de ruta",
-            "en": "Routing number",
-            "type": "text"
+            "en": "Routing number"
+          },
+          {
+            "name": "accountNumber",
+            "es": "Número de cuenta",
+            "en": "Account number"
           },
           {
             "name": "duaAcct",
             "es": "Cuenta DUA",
-            "en": "DUA account",
-            "type": "text"
+            "en": "DUA account"
           },
           {
             "name": "additionalBankInfo",
@@ -705,10 +743,28 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
             "type": "number"
           },
           {
+            "name": "indContractors",
+            "es": "Contratistas independientes",
+            "en": "Independent contractors",
+            "type": "number"
+          },
+          {
             "name": "hasPayroll",
             "es": "¿Tiene nómina?",
             "en": "Has payroll?",
             "type": "yesno"
+          },
+          {
+            "name": "payrollEmployees",
+            "es": "Empleados en nómina",
+            "en": "Employees on payroll",
+            "type": "number"
+          },
+          {
+            "name": "payrollContractors",
+            "es": "Contratistas en nómina",
+            "en": "Contractors on payroll",
+            "type": "number"
           },
           {
             "name": "bookkeeping",
@@ -719,20 +775,23 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
         ]
       },
       {
-        "es": "Accesos",
-        "en": "Credentials",
+        "es": "Accesos a portales",
+        "en": "Portal credentials",
         "fields": [
           {
             "name": "username",
             "es": "Usuario",
-            "en": "Username",
-            "type": "text"
+            "en": "Username"
+          },
+          {
+            "name": "password",
+            "es": "Contraseña",
+            "en": "Password"
           },
           {
             "name": "pin",
             "es": "PIN",
-            "en": "PIN",
-            "type": "text"
+            "en": "PIN"
           },
           {
             "name": "securityQuestion",
@@ -747,8 +806,8 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
   },
   {
     "id": "daycare",
-    "es": "Guardería (DayCare)",
-    "en": "DayCare",
+    "es": "Deducciones de guardería",
+    "en": "Daycare Deductions",
     "icon": "🧸",
     "sections": [
       {
@@ -764,43 +823,215 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "businessName",
             "es": "Nombre del negocio",
-            "en": "Business name",
-            "type": "text"
+            "en": "Business name"
           },
           {
             "name": "providerId",
             "es": "ID del proveedor",
-            "en": "Provider ID",
-            "type": "text"
+            "en": "Provider ID"
           },
           {
             "name": "clientName",
             "es": "Nombre del cliente",
-            "en": "Client name",
-            "type": "text"
+            "en": "Client name"
           },
           {
             "name": "email",
             "es": "Correo",
             "en": "Email",
             "type": "email"
+          },
+          {
+            "name": "preparedBy",
+            "es": "Preparado por",
+            "en": "Prepared by"
           }
         ]
       },
       {
-        "es": "Pagos",
-        "en": "Payments",
+        "es": "Niños y pagos",
+        "en": "Children & payments",
         "fields": [
           {
-            "name": "amountPaid",
-            "es": "Monto pagado",
-            "en": "Amount paid",
+            "name": "child1Name",
+            "es": "Niño 1 — nombre",
+            "en": "Child 1 — name"
+          },
+          {
+            "name": "child1Dob",
+            "es": "Niño 1 — fecha nac.",
+            "en": "Child 1 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child1Amount",
+            "es": "Niño 1 — monto pagado",
+            "en": "Child 1 — amount paid",
             "type": "money"
           },
           {
-            "name": "childrenInfo",
-            "es": "Niños (nombre, fecha nac., monto)",
-            "en": "Children (name, DOB, amount)",
+            "name": "child2Name",
+            "es": "Niño 2 — nombre",
+            "en": "Child 2 — name"
+          },
+          {
+            "name": "child2Dob",
+            "es": "Niño 2 — fecha nac.",
+            "en": "Child 2 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child2Amount",
+            "es": "Niño 2 — monto pagado",
+            "en": "Child 2 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "child3Name",
+            "es": "Niño 3 — nombre",
+            "en": "Child 3 — name"
+          },
+          {
+            "name": "child3Dob",
+            "es": "Niño 3 — fecha nac.",
+            "en": "Child 3 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child3Amount",
+            "es": "Niño 3 — monto pagado",
+            "en": "Child 3 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "child4Name",
+            "es": "Niño 4 — nombre",
+            "en": "Child 4 — name"
+          },
+          {
+            "name": "child4Dob",
+            "es": "Niño 4 — fecha nac.",
+            "en": "Child 4 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child4Amount",
+            "es": "Niño 4 — monto pagado",
+            "en": "Child 4 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "child5Name",
+            "es": "Niño 5 — nombre",
+            "en": "Child 5 — name"
+          },
+          {
+            "name": "child5Dob",
+            "es": "Niño 5 — fecha nac.",
+            "en": "Child 5 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child5Amount",
+            "es": "Niño 5 — monto pagado",
+            "en": "Child 5 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "child6Name",
+            "es": "Niño 6 — nombre",
+            "en": "Child 6 — name"
+          },
+          {
+            "name": "child6Dob",
+            "es": "Niño 6 — fecha nac.",
+            "en": "Child 6 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child6Amount",
+            "es": "Niño 6 — monto pagado",
+            "en": "Child 6 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "child7Name",
+            "es": "Niño 7 — nombre",
+            "en": "Child 7 — name"
+          },
+          {
+            "name": "child7Dob",
+            "es": "Niño 7 — fecha nac.",
+            "en": "Child 7 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child7Amount",
+            "es": "Niño 7 — monto pagado",
+            "en": "Child 7 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "child8Name",
+            "es": "Niño 8 — nombre",
+            "en": "Child 8 — name"
+          },
+          {
+            "name": "child8Dob",
+            "es": "Niño 8 — fecha nac.",
+            "en": "Child 8 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child8Amount",
+            "es": "Niño 8 — monto pagado",
+            "en": "Child 8 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "child9Name",
+            "es": "Niño 9 — nombre",
+            "en": "Child 9 — name"
+          },
+          {
+            "name": "child9Dob",
+            "es": "Niño 9 — fecha nac.",
+            "en": "Child 9 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child9Amount",
+            "es": "Niño 9 — monto pagado",
+            "en": "Child 9 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "child10Name",
+            "es": "Niño 10 — nombre",
+            "en": "Child 10 — name"
+          },
+          {
+            "name": "child10Dob",
+            "es": "Niño 10 — fecha nac.",
+            "en": "Child 10 — DOB",
+            "type": "date"
+          },
+          {
+            "name": "child10Amount",
+            "es": "Niño 10 — monto pagado",
+            "en": "Child 10 — amount paid",
+            "type": "money"
+          },
+          {
+            "name": "totalPaid",
+            "es": "Total pagado",
+            "en": "Total paid",
+            "type": "money"
+          },
+          {
+            "name": "notes",
+            "es": "Notas",
+            "en": "Notes",
             "type": "textarea",
             "full": true
           }
@@ -810,8 +1041,8 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
   },
   {
     "id": "employee",
-    "es": "Empleado (alta)",
-    "en": "Employee (onboarding)",
+    "es": "Alta de empleado",
+    "en": "Employee Setup Sheet",
     "icon": "👔",
     "sections": [
       {
@@ -821,20 +1052,17 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "firstName",
             "es": "Nombre",
-            "en": "First name",
-            "type": "text"
+            "en": "First name"
           },
           {
             "name": "lastName",
             "es": "Apellido",
-            "en": "Last name",
-            "type": "text"
+            "en": "Last name"
           },
           {
-            "name": "companyName",
+            "name": "company",
             "es": "Empresa",
-            "en": "Company name",
-            "type": "text"
+            "en": "Company name"
           },
           {
             "name": "dob",
@@ -845,8 +1073,7 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "ssn",
             "es": "SSN",
-            "en": "SSN",
-            "type": "text"
+            "en": "SSN"
           },
           {
             "name": "email",
@@ -882,8 +1109,541 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
           {
             "name": "zip",
             "es": "Código postal",
-            "en": "ZIP",
-            "type": "text"
+            "en": "ZIP"
+          },
+          {
+            "name": "gender",
+            "es": "Género",
+            "en": "Gender",
+            "type": "select",
+            "options": [
+              {
+                "value": "male",
+                "es": "Masculino",
+                "en": "Male"
+              },
+              {
+                "value": "female",
+                "es": "Femenino",
+                "en": "Female"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "es": "Empleo y pago",
+        "en": "Employment & pay",
+        "fields": [
+          {
+            "name": "payType",
+            "es": "Tipo de pago",
+            "en": "Pay type",
+            "type": "select",
+            "options": [
+              {
+                "value": "hourly",
+                "es": "Por hora",
+                "en": "Hourly"
+              },
+              {
+                "value": "salary",
+                "es": "Salario",
+                "en": "Salary"
+              }
+            ]
+          },
+          {
+            "name": "employmentType",
+            "es": "Tipo de empleo",
+            "en": "Employment type",
+            "type": "select",
+            "options": [
+              {
+                "value": "fullTime",
+                "es": "Tiempo completo",
+                "en": "Full time"
+              },
+              {
+                "value": "partTime",
+                "es": "Medio tiempo",
+                "en": "Part time"
+              },
+              {
+                "value": "contractor1099",
+                "es": "Contratista 1099",
+                "en": "1099 contractor"
+              },
+              {
+                "value": "temporary",
+                "es": "Temporal",
+                "en": "Temporary"
+              }
+            ]
+          },
+          {
+            "name": "status",
+            "es": "Estado",
+            "en": "Status",
+            "type": "select",
+            "options": [
+              {
+                "value": "active",
+                "es": "Activo",
+                "en": "Active"
+              },
+              {
+                "value": "newHire",
+                "es": "Nueva contratación",
+                "en": "New hire"
+              },
+              {
+                "value": "terminated",
+                "es": "Terminado",
+                "en": "Terminated"
+              },
+              {
+                "value": "inactive",
+                "es": "Inactivo",
+                "en": "Inactive"
+              }
+            ]
+          },
+          {
+            "name": "paymentMethod",
+            "es": "Forma de pago",
+            "en": "Payment method",
+            "type": "select",
+            "options": [
+              {
+                "value": "check",
+                "es": "Cheque",
+                "en": "Check"
+              },
+              {
+                "value": "directDeposit",
+                "es": "Depósito directo",
+                "en": "Direct deposit"
+              }
+            ]
+          },
+          {
+            "name": "regularPayRate",
+            "es": "Tarifa regular",
+            "en": "Regular pay rate",
+            "type": "money"
+          },
+          {
+            "name": "overtimeRate",
+            "es": "Tarifa de horas extra",
+            "en": "Overtime rate",
+            "type": "money"
+          },
+          {
+            "name": "otherRate",
+            "es": "Otra tarifa",
+            "en": "Other rate",
+            "type": "money"
+          }
+        ]
+      },
+      {
+        "es": "Depósito directo",
+        "en": "Direct deposit",
+        "fields": [
+          {
+            "name": "account1Bank",
+            "es": "Cuenta 1 — banco",
+            "en": "Account 1 — bank",
+            "type": "bank"
+          },
+          {
+            "name": "account1Type",
+            "es": "Cuenta 1 — tipo",
+            "en": "Account 1 — type",
+            "type": "select",
+            "options": [
+              {
+                "value": "checking",
+                "es": "Corriente",
+                "en": "Checking"
+              },
+              {
+                "value": "savings",
+                "es": "Ahorros",
+                "en": "Savings"
+              }
+            ]
+          },
+          {
+            "name": "account1Routing",
+            "es": "Cuenta 1 — ruta",
+            "en": "Account 1 — routing"
+          },
+          {
+            "name": "account1Number",
+            "es": "Cuenta 1 — número",
+            "en": "Account 1 — number"
+          },
+          {
+            "name": "account1Amount",
+            "es": "Cuenta 1 — monto",
+            "en": "Account 1 — amount",
+            "type": "money"
+          },
+          {
+            "name": "account2Bank",
+            "es": "Cuenta 2 — banco",
+            "en": "Account 2 — bank",
+            "type": "bank"
+          },
+          {
+            "name": "account2Type",
+            "es": "Cuenta 2 — tipo",
+            "en": "Account 2 — type",
+            "type": "select",
+            "options": [
+              {
+                "value": "checking",
+                "es": "Corriente",
+                "en": "Checking"
+              },
+              {
+                "value": "savings",
+                "es": "Ahorros",
+                "en": "Savings"
+              }
+            ]
+          },
+          {
+            "name": "account2Routing",
+            "es": "Cuenta 2 — ruta",
+            "en": "Account 2 — routing"
+          },
+          {
+            "name": "account2Number",
+            "es": "Cuenta 2 — número",
+            "en": "Account 2 — number"
+          },
+          {
+            "name": "account2Amount",
+            "es": "Cuenta 2 — monto",
+            "en": "Account 2 — amount",
+            "type": "money"
+          },
+          {
+            "name": "account3Bank",
+            "es": "Cuenta 3 — banco",
+            "en": "Account 3 — bank",
+            "type": "bank"
+          },
+          {
+            "name": "account3Type",
+            "es": "Cuenta 3 — tipo",
+            "en": "Account 3 — type",
+            "type": "select",
+            "options": [
+              {
+                "value": "checking",
+                "es": "Corriente",
+                "en": "Checking"
+              },
+              {
+                "value": "savings",
+                "es": "Ahorros",
+                "en": "Savings"
+              }
+            ]
+          },
+          {
+            "name": "account3Routing",
+            "es": "Cuenta 3 — ruta",
+            "en": "Account 3 — routing"
+          },
+          {
+            "name": "account3Number",
+            "es": "Cuenta 3 — número",
+            "en": "Account 3 — number"
+          },
+          {
+            "name": "account3Amount",
+            "es": "Cuenta 3 — monto",
+            "en": "Account 3 — amount",
+            "type": "money"
+          }
+        ]
+      },
+      {
+        "es": "Deducciones",
+        "en": "Deductions",
+        "fields": [
+          {
+            "name": "deduction1Name",
+            "es": "Deducción 1 — concepto",
+            "en": "Deduction 1 — name"
+          },
+          {
+            "name": "deduction1Type",
+            "es": "Deducción 1 — tipo",
+            "en": "Deduction 1 — type",
+            "type": "select",
+            "options": [
+              {
+                "value": "dollar",
+                "es": "Monto ($)",
+                "en": "Dollar ($)"
+              },
+              {
+                "value": "percent",
+                "es": "Porcentaje (%)",
+                "en": "Percent (%)"
+              }
+            ]
+          },
+          {
+            "name": "deduction1Amount",
+            "es": "Deducción 1 — valor",
+            "en": "Deduction 1 — amount",
+            "type": "money"
+          },
+          {
+            "name": "deduction2Name",
+            "es": "Deducción 2 — concepto",
+            "en": "Deduction 2 — name"
+          },
+          {
+            "name": "deduction2Type",
+            "es": "Deducción 2 — tipo",
+            "en": "Deduction 2 — type",
+            "type": "select",
+            "options": [
+              {
+                "value": "dollar",
+                "es": "Monto ($)",
+                "en": "Dollar ($)"
+              },
+              {
+                "value": "percent",
+                "es": "Porcentaje (%)",
+                "en": "Percent (%)"
+              }
+            ]
+          },
+          {
+            "name": "deduction2Amount",
+            "es": "Deducción 2 — valor",
+            "en": "Deduction 2 — amount",
+            "type": "money"
+          },
+          {
+            "name": "deduction3Name",
+            "es": "Deducción 3 — concepto",
+            "en": "Deduction 3 — name"
+          },
+          {
+            "name": "deduction3Type",
+            "es": "Deducción 3 — tipo",
+            "en": "Deduction 3 — type",
+            "type": "select",
+            "options": [
+              {
+                "value": "dollar",
+                "es": "Monto ($)",
+                "en": "Dollar ($)"
+              },
+              {
+                "value": "percent",
+                "es": "Porcentaje (%)",
+                "en": "Percent (%)"
+              }
+            ]
+          },
+          {
+            "name": "deduction3Amount",
+            "es": "Deducción 3 — valor",
+            "en": "Deduction 3 — amount",
+            "type": "money"
+          },
+          {
+            "name": "deduction4Name",
+            "es": "Deducción 4 — concepto",
+            "en": "Deduction 4 — name"
+          },
+          {
+            "name": "deduction4Type",
+            "es": "Deducción 4 — tipo",
+            "en": "Deduction 4 — type",
+            "type": "select",
+            "options": [
+              {
+                "value": "dollar",
+                "es": "Monto ($)",
+                "en": "Dollar ($)"
+              },
+              {
+                "value": "percent",
+                "es": "Porcentaje (%)",
+                "en": "Percent (%)"
+              }
+            ]
+          },
+          {
+            "name": "deduction4Amount",
+            "es": "Deducción 4 — valor",
+            "en": "Deduction 4 — amount",
+            "type": "money"
+          },
+          {
+            "name": "deduction5Name",
+            "es": "Deducción 5 — concepto",
+            "en": "Deduction 5 — name"
+          },
+          {
+            "name": "deduction5Type",
+            "es": "Deducción 5 — tipo",
+            "en": "Deduction 5 — type",
+            "type": "select",
+            "options": [
+              {
+                "value": "dollar",
+                "es": "Monto ($)",
+                "en": "Dollar ($)"
+              },
+              {
+                "value": "percent",
+                "es": "Porcentaje (%)",
+                "en": "Percent (%)"
+              }
+            ]
+          },
+          {
+            "name": "deduction5Amount",
+            "es": "Deducción 5 — valor",
+            "en": "Deduction 5 — amount",
+            "type": "money"
+          }
+        ]
+      },
+      {
+        "es": "Retención federal (W-4)",
+        "en": "Federal withholding (W-4)",
+        "fields": [
+          {
+            "name": "federalStatus",
+            "es": "Estado civil federal",
+            "en": "Federal filing status",
+            "type": "select",
+            "options": [
+              {
+                "value": "single",
+                "es": "Soltero(a) o casado(a) por separado",
+                "en": "Single or married filing separately"
+              },
+              {
+                "value": "married",
+                "es": "Casado(a) en conjunto",
+                "en": "Married filing jointly"
+              },
+              {
+                "value": "hoh",
+                "es": "Jefe(a) de familia",
+                "en": "Head of household"
+              }
+            ]
+          },
+          {
+            "name": "federalChildCredit",
+            "es": "Crédito por hijos",
+            "en": "Child tax credit",
+            "type": "money"
+          },
+          {
+            "name": "federalDependentCredit",
+            "es": "Crédito por dependientes",
+            "en": "Other dependents credit",
+            "type": "money"
+          },
+          {
+            "name": "federalCreditTotal",
+            "es": "Total de créditos",
+            "en": "Total credits",
+            "type": "money"
+          },
+          {
+            "name": "federalOtherIncome",
+            "es": "Otros ingresos",
+            "en": "Other income",
+            "type": "money"
+          },
+          {
+            "name": "federalDeductions",
+            "es": "Deducciones",
+            "en": "Deductions",
+            "type": "money"
+          },
+          {
+            "name": "federalExtraWithholding",
+            "es": "Retención adicional",
+            "en": "Extra withholding",
+            "type": "money"
+          }
+        ]
+      },
+      {
+        "es": "Retención estatal",
+        "en": "State withholding",
+        "fields": [
+          {
+            "name": "stateStatus",
+            "es": "Estado civil estatal",
+            "en": "State filing status",
+            "type": "select",
+            "options": [
+              {
+                "value": "single",
+                "es": "Soltero(a)",
+                "en": "Single"
+              },
+              {
+                "value": "married",
+                "es": "Casado(a)",
+                "en": "Married"
+              },
+              {
+                "value": "hoh",
+                "es": "Jefe(a) de familia",
+                "en": "Head of household"
+              },
+              {
+                "value": "other",
+                "es": "Otro",
+                "en": "Other"
+              }
+            ]
+          },
+          {
+            "name": "stateIncomeTaxState",
+            "es": "Estado del impuesto sobre la renta",
+            "en": "State income tax state",
+            "type": "state"
+          },
+          {
+            "name": "stateUnemploymentState",
+            "es": "Estado del seguro de desempleo",
+            "en": "State unemployment state",
+            "type": "state"
+          },
+          {
+            "name": "stateAllowances",
+            "es": "Exenciones",
+            "en": "Allowances",
+            "type": "number"
+          },
+          {
+            "name": "stateAdditionalWithholding",
+            "es": "Retención adicional estatal",
+            "en": "Additional state withholding",
+            "type": "money"
           }
         ]
       }
@@ -891,29 +1651,178 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
   },
   {
     "id": "payroll",
-    "es": "Nómina (configuración)",
-    "en": "Payroll (setup)",
+    "es": "Alta de nómina de la empresa",
+    "en": "Company Payroll Setup",
     "icon": "💵",
     "sections": [
       {
-        "es": "General",
-        "en": "General",
+        "es": "Contacto",
+        "en": "Contact",
         "fields": [
           {
-            "name": "email",
-            "es": "Correo",
-            "en": "Email",
+            "name": "contactName",
+            "es": "Nombre de contacto",
+            "en": "Contact name"
+          },
+          {
+            "name": "contactEmail",
+            "es": "Correo de contacto",
+            "en": "Contact email",
             "type": "email"
           },
           {
+            "name": "businessType",
+            "es": "Tipo de empleador",
+            "en": "Employer type",
+            "type": "select",
+            "options": [
+              {
+                "value": "generalBusiness",
+                "es": "Negocio general",
+                "en": "General business"
+              },
+              {
+                "value": "household",
+                "es": "Empleador doméstico",
+                "en": "Household"
+              }
+            ]
+          },
+          {
+            "name": "paidEmployees",
+            "es": "¿Ya pagó empleados este año?",
+            "en": "Have you paid employees this year?",
+            "type": "yesno"
+          },
+          {
+            "name": "employeeCount",
+            "es": "Número de empleados",
+            "en": "Number of employees",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "es": "Empresa",
+        "en": "Company",
+        "fields": [
+          {
+            "name": "legalName",
+            "es": "Razón social",
+            "en": "Legal name"
+          },
+          {
+            "name": "dbaName",
+            "es": "Nombre comercial (DBA)",
+            "en": "DBA name"
+          },
+          {
+            "name": "entityType",
+            "es": "Tipo de entidad",
+            "en": "Entity type",
+            "type": "select",
+            "options": [
+              {
+                "value": "sole",
+                "es": "Propietario único",
+                "en": "Sole proprietorship"
+              },
+              {
+                "value": "genPartner",
+                "es": "Sociedad general",
+                "en": "General partnership"
+              },
+              {
+                "value": "limitedPartner",
+                "es": "Sociedad limitada",
+                "en": "Limited partnership"
+              },
+              {
+                "value": "nonProfit",
+                "es": "Organización sin fines de lucro",
+                "en": "Non-profit corporation"
+              },
+              {
+                "value": "corp",
+                "es": "Corporación",
+                "en": "Corporation"
+              },
+              {
+                "value": "llc",
+                "es": "Compañía de responsabilidad limitada (LLC)",
+                "en": "Limited liability company"
+              },
+              {
+                "value": "other",
+                "es": "Otro",
+                "en": "Other"
+              }
+            ]
+          },
+          {
+            "name": "addressLine1",
+            "es": "Dirección",
+            "en": "Address",
+            "type": "text",
+            "full": true
+          },
+          {
+            "name": "addressLine2",
+            "es": "Dirección (2)",
+            "en": "Address 2",
+            "type": "text",
+            "full": true
+          },
+          {
+            "name": "addressLine3",
+            "es": "Dirección (3)",
+            "en": "Address 3",
+            "type": "text",
+            "full": true
+          }
+        ]
+      },
+      {
+        "es": "Calendario de pago",
+        "en": "Pay schedule",
+        "fields": [
+          {
+            "name": "paySchedule",
+            "es": "Frecuencia",
+            "en": "Frequency",
+            "type": "select",
+            "options": [
+              {
+                "value": "weekly",
+                "es": "Semanal",
+                "en": "Weekly"
+              },
+              {
+                "value": "everyTwoWeeks",
+                "es": "Cada dos semanas",
+                "en": "Every two weeks"
+              },
+              {
+                "value": "twiceMonth",
+                "es": "Dos veces al mes",
+                "en": "Twice a month"
+              },
+              {
+                "value": "monthly",
+                "es": "Mensual",
+                "en": "Monthly"
+              }
+            ]
+          },
+          {
             "name": "startDate",
-            "es": "Fecha inicio",
+            "es": "Fecha de inicio",
             "en": "Start date",
             "type": "date"
           },
           {
             "name": "endDate",
-            "es": "Fecha fin",
+            "es": "Fecha de fin",
             "en": "End date",
             "type": "date"
           },
@@ -924,29 +1833,159 @@ export const DEFAULT_FORM_DEFINITIONS: FormDef[] = [
             "type": "date"
           },
           {
-            "name": "state",
-            "es": "Estado",
-            "en": "State",
-            "type": "text"
+            "name": "hasDeductions",
+            "es": "¿Tiene deducciones?",
+            "en": "Any deductions?",
+            "type": "yesno"
           },
           {
-            "name": "suiRate",
-            "es": "Tasa SUI",
-            "en": "SUI rate",
-            "type": "text"
+            "name": "hasEarnings",
+            "es": "¿Tiene ingresos adicionales?",
+            "en": "Any additional earnings?",
+            "type": "yesno"
           }
         ]
       },
       {
-        "es": "Empleados",
-        "en": "Employees",
+        "es": "Cuentas de impuestos",
+        "en": "Tax accounts",
         "fields": [
           {
-            "name": "employeesInfo",
-            "es": "Empleados (nombre, SSN por línea)",
-            "en": "Employees (name, SSN per line)",
-            "type": "textarea",
-            "full": true
+            "name": "fein",
+            "es": "FEIN",
+            "en": "FEIN"
+          },
+          {
+            "name": "futaStatus",
+            "es": "FUTA",
+            "en": "FUTA",
+            "type": "select",
+            "options": [
+              {
+                "value": "subject",
+                "es": "Sujeto",
+                "en": "Subject"
+              },
+              {
+                "value": "exempt",
+                "es": "Exento",
+                "en": "Exempt"
+              }
+            ]
+          },
+          {
+            "name": "form943",
+            "es": "¿Presenta el formulario 943?",
+            "en": "Files form 943?",
+            "type": "yesno"
+          },
+          {
+            "name": "stateIncomeTaxState1",
+            "es": "Estado — impuesto sobre la renta (1)",
+            "en": "State income tax state (1)",
+            "type": "state"
+          },
+          {
+            "name": "stateIncomeTaxId1",
+            "es": "ID de impuesto sobre la renta (1)",
+            "en": "State income tax ID (1)"
+          },
+          {
+            "name": "stateIncomeTaxState2",
+            "es": "Estado — impuesto sobre la renta (2)",
+            "en": "State income tax state (2)",
+            "type": "state"
+          },
+          {
+            "name": "stateIncomeTaxId2",
+            "es": "ID de impuesto sobre la renta (2)",
+            "en": "State income tax ID (2)"
+          },
+          {
+            "name": "stateUnemploymentTaxId1",
+            "es": "ID de desempleo estatal (1)",
+            "en": "State unemployment tax ID (1)"
+          },
+          {
+            "name": "suiRate1",
+            "es": "Tasa SUI (1)",
+            "en": "SUI rate (1)"
+          },
+          {
+            "name": "stateUnemploymentTaxId2",
+            "es": "ID de desempleo estatal (2)",
+            "en": "State unemployment tax ID (2)"
+          },
+          {
+            "name": "suiRate2",
+            "es": "Tasa SUI (2)",
+            "en": "SUI rate (2)"
+          }
+        ]
+      },
+      {
+        "es": "Banco",
+        "en": "Bank",
+        "fields": [
+          {
+            "name": "bankName",
+            "es": "Nombre del banco",
+            "en": "Bank name",
+            "type": "bank"
+          },
+          {
+            "name": "routingNumber",
+            "es": "Número de ruta",
+            "en": "Routing number"
+          },
+          {
+            "name": "accountNumber",
+            "es": "Número de cuenta",
+            "en": "Account number"
+          }
+        ]
+      },
+      {
+        "es": "Empleador doméstico",
+        "en": "Household employer",
+        "fields": [
+          {
+            "name": "hhFilingStatus",
+            "es": "Estado civil fiscal",
+            "en": "Filing status",
+            "type": "select",
+            "options": [
+              {
+                "value": "single",
+                "es": "Soltero(a)",
+                "en": "Single"
+              },
+              {
+                "value": "joint",
+                "es": "Casado(a) en conjunto",
+                "en": "Married filing jointly"
+              }
+            ]
+          },
+          {
+            "name": "primaryTaxFilerName",
+            "es": "Declarante principal — nombre",
+            "en": "Primary tax filer — name"
+          },
+          {
+            "name": "primaryTaxFilerSSN",
+            "es": "Declarante principal — SSN",
+            "en": "Primary tax filer — SSN"
+          },
+          {
+            "name": "otherTaxFilerName",
+            "es": "Otro declarante — nombre",
+            "en": "Other tax filer — name"
+          },
+          {
+            "name": "otherTaxFilerSSN",
+            "es": "Otro declarante — SSN",
+            "en": "Other tax filer — SSN"
           }
         ]
       }

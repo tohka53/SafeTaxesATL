@@ -14,7 +14,12 @@
         <p *ngIf="invalid('email')" class="field-error">{{ 'common.required' | translate }}</p>
       </div>
       <div>
-        <label class="label">{{ 'auth.password' | translate }}</label>
+        <div class="mb-1.5 flex items-baseline justify-between gap-3">
+          <label class="label !mb-0">{{ 'auth.password' | translate }}</label>
+          <a routerLink="/auth/forgot" class="text-xs font-semibold text-brand-600 hover:underline">
+            {{ 'auth.forgotLink' | translate }}
+          </a>
+        </div>
         <input class="input" type="password" formControlName="password" autocomplete="current-password" />
         <p *ngIf="invalid('password')" class="field-error">{{ 'common.required' | translate }}</p>
       </div>

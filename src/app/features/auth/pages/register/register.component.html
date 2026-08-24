@@ -26,7 +26,9 @@
       <div>
         <label class="label">{{ 'auth.password' | translate }}</label>
         <input class="input" type="password" formControlName="password" autocomplete="new-password" />
-        <p *ngIf="invalid('password')" class="field-error">{{ 'auth.minPassword' | translate }}</p>
+        <p *ngIf="invalid('password')" class="field-error">
+          {{ 'auth.minPassword' | translate: { n: minPassword } }}
+        </p>
       </div>
       <button type="submit" class="btn-primary w-full" [disabled]="loading">
         {{ loading ? ('common.loading' | translate) : ('auth.signUp' | translate) }}

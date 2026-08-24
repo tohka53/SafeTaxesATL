@@ -1,0 +1,49 @@
+<section class="bg-gray-900">
+  <div class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
+    <h1 class="text-3xl font-extrabold tracking-tight text-white">{{ 'legal.title' | translate }}</h1>
+    <p class="mt-3 text-gray-300">{{ 'legal.lead' | translate: { brand: brandName } }}</p>
+  </div>
+</section>
+
+<section class="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+  <!-- Privacidad -->
+  <h2 class="text-2xl font-extrabold text-gray-900">{{ 'legal.privacyTitle' | translate }}</h2>
+  <div class="mt-6 space-y-6">
+    <div *ngFor="let s of privacySections">
+      <h3 class="font-semibold text-gray-900">{{ 'legal.privacy.' + s + '.title' | translate }}</h3>
+      <p class="mt-1 text-sm leading-relaxed text-gray-600">
+        {{ 'legal.privacy.' + s + '.body' | translate: { brand: brandName, email: biz.email } }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Términos -->
+  <h2 class="mt-12 text-2xl font-extrabold text-gray-900">{{ 'legal.termsTitle' | translate }}</h2>
+  <div class="mt-6 space-y-6">
+    <div *ngFor="let s of termsSections">
+      <h3 class="font-semibold text-gray-900">{{ 'legal.terms.' + s + '.title' | translate }}</h3>
+      <p class="mt-1 text-sm leading-relaxed text-gray-600">
+        {{ 'legal.terms.' + s + '.body' | translate: { brand: brandName, email: biz.email } }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Seguridad del portal -->
+  <div class="mt-12 rounded-xl border border-brand-200 bg-brand-50 p-5">
+    <h2 class="font-bold text-brand-900">{{ 'security.title' | translate }}</h2>
+    <p class="mt-2 text-sm text-brand-900/80">{{ 'security.notice' | translate }}</p>
+    <p class="mt-2 text-sm text-brand-900/80">{{ 'legal.portalNote' | translate }}</p>
+  </div>
+
+  <div class="mt-10 border-t border-gray-200 pt-6 text-sm text-gray-500">
+    <p>{{ 'legal.questions' | translate }}</p>
+    <address class="mt-2 not-italic">
+      <p class="font-medium text-gray-900">{{ brandName }}</p>
+      <p>{{ biz.addressLine1 }} · {{ biz.addressLine2 }}</p>
+      <p>
+        <a [href]="'tel:' + biz.phoneHref" class="text-brand-600 hover:underline">{{ biz.phone }}</a> ·
+        <a [href]="'mailto:' + biz.email" class="text-brand-600 hover:underline">{{ biz.email }}</a>
+      </p>
+    </address>
+  </div>
+</section>

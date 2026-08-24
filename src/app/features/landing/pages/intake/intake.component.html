@@ -1,13 +1,43 @@
-<section class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+<section class="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
   <header class="mb-8 text-center">
     <h1 class="text-3xl font-extrabold text-gray-900">{{ 'form.publicTitle' | translate }}</h1>
-    <p class="mt-2 text-gray-600">{{ 'form.publicSubtitle' | translate }}</p>
+    <p class="mx-auto mt-2 max-w-2xl text-gray-600">{{ 'form.publicSubtitle' | translate }}</p>
   </header>
 
+  <div class="mb-8 rounded-xl border-l-4 border-amber-400 bg-amber-50 p-4">
+    <p class="text-sm font-semibold text-amber-900">{{ 'landing.protocolTitle' | translate }}</p>
+    <p class="mt-1 text-sm text-amber-800">{{ 'landing.protocolBody' | translate: { weeks: biz.documentsLeadWeeks } }}</p>
+  </div>
+
+  <!-- Formularios de impuestos -->
+  <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">{{ 'form.groupTaxes' | translate }}</h2>
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    <button *ngFor="let d of defs" type="button" (click)="open(d)" class="card flex items-center gap-3 text-left transition hover:shadow-md hover:ring-1 hover:ring-brand-200">
+    <button *ngFor="let d of taxForms" type="button" (click)="open(d)"
+            class="card flex items-center gap-3 text-left transition hover:shadow-md hover:ring-1 hover:ring-brand-200">
       <span class="flex h-11 w-11 flex-none items-center justify-center rounded-lg bg-brand-100 text-2xl">{{ d.icon }}</span>
       <span class="text-sm font-semibold text-gray-800">{{ label(d) }}</span>
     </button>
+  </div>
+
+  <!-- Formularios de nómina -->
+  <ng-container *ngIf="payrollForms.length">
+    <h2 class="mb-4 mt-10 text-sm font-semibold uppercase tracking-wide text-gray-500">{{ 'form.groupPayroll' | translate }}</h2>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <button *ngFor="let d of payrollForms" type="button" (click)="open(d)"
+              class="card flex items-center gap-3 text-left transition hover:shadow-md hover:ring-1 hover:ring-brand-200">
+        <span class="flex h-11 w-11 flex-none items-center justify-center rounded-lg bg-brand-100 text-2xl">{{ d.icon }}</span>
+        <span class="text-sm font-semibold text-gray-800">{{ label(d) }}</span>
+      </button>
+    </div>
+  </ng-container>
+
+  <!-- Identificación -->
+  <div class="card mt-10">
+    <h2 class="text-base font-bold text-gray-900">{{ 'form.idUploadTitle' | translate }}</h2>
+    <p class="mt-2 text-sm text-gray-600">{{ 'form.idUploadBody' | translate }}</p>
+    <div class="mt-4 flex flex-wrap gap-3">
+      <a routerLink="/auth/register" class="btn-primary !py-2 text-sm">{{ 'form.idUploadCta' | translate }}</a>
+      <a [href]="'mailto:' + biz.email" class="btn-secondary !py-2 text-sm">{{ biz.email }}</a>
+    </div>
   </div>
 </section>

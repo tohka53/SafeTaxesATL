@@ -49,12 +49,44 @@
   <div class="card">
     <h3 class="mb-4 text-base font-semibold text-gray-900">{{ 'pf.sec2' | translate }}</h3>
     <ng-container *ngTemplateOutlet="personTpl; context: { $implicit: taxpayer, req: true, key: 'tp' }"></ng-container>
+
+    <div class="mt-5 border-t border-gray-100 pt-5">
+      <p class="mb-3 text-sm font-semibold text-gray-800">{{ 'doc.sectionTitle' | translate }}</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <app-file-upload
+          [label]="'doc.taxpayerId' | translate" [hint]="'doc.idHint' | translate" [required]="true"
+          subject="taxpayer" kind="id_photo" [taxYear]="taxYear" [disabled]="locked || !canUpload"
+          [existing]="existing('taxpayer', 'id_photo')"
+          (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
+        <app-file-upload
+          [label]="'doc.taxpayerSsn' | translate" [hint]="'doc.ssnHint' | translate" [required]="true"
+          subject="taxpayer" kind="ssn_photo" [taxYear]="taxYear" [disabled]="locked || !canUpload"
+          [existing]="existing('taxpayer', 'ssn_photo')"
+          (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
+      </div>
+    </div>
   </div>
 
   <!-- 3. Spouse -->
   <div class="card">
     <h3 class="mb-4 text-base font-semibold text-gray-900">{{ 'pf.sec3' | translate }}</h3>
     <ng-container *ngTemplateOutlet="personTpl; context: { $implicit: spouse, req: false, key: 'sp' }"></ng-container>
+
+    <div *ngIf="spouseDeclared" class="mt-5 border-t border-gray-100 pt-5">
+      <p class="mb-3 text-sm font-semibold text-gray-800">{{ 'doc.sectionTitle' | translate }}</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <app-file-upload
+          [label]="'doc.spouseId' | translate" [hint]="'doc.idHint' | translate" [required]="true"
+          subject="spouse" kind="id_photo" [taxYear]="taxYear" [disabled]="locked || !canUpload"
+          [existing]="existing('spouse', 'id_photo')"
+          (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
+        <app-file-upload
+          [label]="'doc.spouseSsn' | translate" [hint]="'doc.ssnHint' | translate" [required]="true"
+          subject="spouse" kind="ssn_photo" [taxYear]="taxYear" [disabled]="locked || !canUpload"
+          [existing]="existing('spouse', 'ssn_photo')"
+          (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
+      </div>
+    </div>
   </div>
 
   <!-- 4. Dependents -->
@@ -82,11 +114,34 @@
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
           <div class="sm:col-span-4"><label class="label">{{ 'pf.depName' | translate }}</label><input class="input" type="text" formControlName="name" /></div>
           <div class="sm:col-span-3"><label class="label">{{ 'pf.depDob' | translate }}</label><input class="input" type="date" formControlName="dob" /></div>
-          <div class="sm:col-span-3"><label class="label">{{ 'pf.depSsn' | translate }}</label><input class="input" type="text" formControlName="ssn" autocomplete="off" /></div>
+          <div class="sm:col-span-3">
+            <label class="label">{{ 'pf.depSsn' | translate }} <span *ngIf="d.get('name')?.value" class="text-red-600">*</span></label>
+            <input class="input" type="text" formControlName="ssn" placeholder="XXX-XX-XXXX" autocomplete="off" />
+            <p *ngIf="errorKey('dependents.' + i + '.ssn') as k" class="field-error">{{ k | translate }}</p>
+          </div>
           <div class="sm:col-span-2"><label class="label">{{ 'pf.depMonths' | translate }}</label><input class="input" type="number" min="0" max="12" formControlName="months" /></div>
           <div class="sm:col-span-10"><label class="label">{{ 'pf.depRel' | translate }}</label><input class="input" type="text" formControlName="rel" /></div>
           <div class="flex items-end sm:col-span-2">
             <button type="button" (click)="removeDependent(i)" class="btn-secondary w-full !py-2 text-xs">{{ 'pf.remove' | translate }}</button>
+          </div>
+        </div>
+
+        <!-- Documentos del dependiente: obligatorios en cuanto se escribe un nombre -->
+        <div *ngIf="d.get('name')?.value" class="mt-3 border-t border-gray-100 pt-3">
+          <p class="mb-2 text-xs font-semibold text-gray-700">{{ 'doc.depSectionTitle' | translate: { name: d.get('name')?.value } }}</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <app-file-upload
+              [label]="'doc.depId' | translate" [hint]="'doc.depIdHint' | translate" [required]="true"
+              subject="dependent" kind="id_photo" [subjectIndex]="i" [subjectName]="d.get('name')?.value"
+              [taxYear]="taxYear" [disabled]="locked || !canUpload"
+              [existing]="existing('dependent', 'id_photo', i)"
+              (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
+            <app-file-upload
+              [label]="'doc.depSsn' | translate" [hint]="'doc.ssnHint' | translate" [required]="true"
+              subject="dependent" kind="ssn_photo" [subjectIndex]="i" [subjectName]="d.get('name')?.value"
+              [taxYear]="taxYear" [disabled]="locked || !canUpload"
+              [existing]="existing('dependent', 'ssn_photo', i)"
+              (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
           </div>
         </div>
       </div>
@@ -209,8 +264,24 @@
           <option *ngFor="let b of bankOptions(form.get('bank_name')?.value)" [value]="b">{{ b }}</option>
         </select>
       </div>
-      <div><label class="label">{{ 'form.routingNumber' | translate }}</label><input class="input" type="text" formControlName="bank_rout" autocomplete="off" /></div>
-      <div><label class="label">{{ 'form.accountNumber' | translate }}</label><input class="input" type="text" formControlName="bank_acct" autocomplete="off" /></div>
+      <div>
+        <label class="label">{{ 'form.routingNumber' | translate }} <span *ngIf="bankRequested" class="text-red-600">*</span></label>
+        <input class="input" type="text" inputmode="numeric" maxlength="9" formControlName="bank_rout" autocomplete="off" placeholder="011000015" />
+        <p *ngIf="errorKey('bank_rout') as k" class="field-error">{{ k | translate }}</p>
+      </div>
+      <div>
+        <label class="label">{{ 'form.accountNumber' | translate }} <span *ngIf="bankRequested" class="text-red-600">*</span></label>
+        <input class="input" type="text" inputmode="numeric" maxlength="17" formControlName="bank_acct" autocomplete="off" />
+        <p *ngIf="errorKey('bank_acct') as k" class="field-error">{{ k | translate }}</p>
+      </div>
+    </div>
+
+    <div *ngIf="bankRequested" class="mt-4">
+      <app-file-upload
+        [label]="'doc.voidCheck' | translate" [hint]="'doc.voidCheckHint' | translate" [required]="true"
+        subject="taxpayer" kind="void_check" [taxYear]="taxYear" [disabled]="locked || !canUpload"
+        [existing]="existing('taxpayer', 'void_check')"
+        (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
     </div>
   </div>
 
@@ -226,11 +297,25 @@
     <p class="mt-4 text-xs italic text-gray-500">{{ 'pf.legal' | translate: { brand: brandName } }}</p>
   </div>
 
+  <!-- Documentos pendientes -->
+  <div *ngIf="!locked && missingDocuments.length" class="rounded-xl border-l-4 p-4"
+       [ngClass]="canUpload ? 'border-red-400 bg-red-50' : 'border-amber-400 bg-amber-50'">
+    <p class="text-sm font-semibold" [ngClass]="canUpload ? 'text-red-800' : 'text-amber-900'">
+      {{ (canUpload ? 'doc.missingTitle' : 'doc.signInTitle') | translate }}
+    </p>
+    <ul class="mt-2 list-inside list-disc text-sm" [ngClass]="canUpload ? 'text-red-700' : 'text-amber-800'">
+      <li *ngFor="let m of missingDocuments">{{ m | translate }}</li>
+    </ul>
+    <a *ngIf="!canUpload" routerLink="/auth/register" class="btn-primary mt-3 !py-2 text-xs">
+      {{ 'doc.createAccount' | translate }}
+    </a>
+  </div>
+
   <!-- Actions -->
   <div *ngIf="!locked" class="flex flex-wrap items-center justify-end gap-3">
     <button type="button" (click)="onDownload()" class="btn-secondary">{{ 'common.downloadPdf' | translate }}</button>
     <button *ngIf="mode === 'internal'" type="button" (click)="onSaveDraft()" class="btn-secondary">{{ 'common.saveDraft' | translate }}</button>
-    <button type="submit" class="btn-primary">{{ mode === 'public' ? ('contact.send' | translate) : ('common.submit' | translate) }}</button>
+    <button type="submit" class="btn-primary" [disabled]="documentsBlockSubmit">{{ mode === 'public' ? ('contact.send' | translate) : ('common.submit' | translate) }}</button>
   </div>
 </form>
 
@@ -245,7 +330,11 @@
       <label class="label">{{ 'pf.lastName' | translate }}<span *ngIf="req"> *</span></label>
       <input class="input" type="text" formControlName="last" />
     </div>
-    <div><label class="label">{{ 'form.ssn' | translate }}</label><input class="input" type="text" formControlName="ssn" placeholder="XXX-XX-XXXX" autocomplete="off" /></div>
+    <div>
+      <label class="label">{{ 'form.ssn' | translate }} <span *ngIf="req" class="text-red-600">*</span></label>
+      <input class="input" type="text" formControlName="ssn" placeholder="XXX-XX-XXXX" autocomplete="off" />
+      <p *ngIf="errorKey((key === 'tp' ? 'taxpayer' : 'spouse') + '.ssn') as k" class="field-error">{{ k | translate }}</p>
+    </div>
     <div><label class="label">{{ 'pf.dob' | translate }}</label><input class="input" type="date" formControlName="dob" /></div>
     <div class="sm:col-span-2"><label class="label">{{ 'form.addressLine1' | translate }}</label><input class="input" type="text" formControlName="addr" /></div>
     <div><label class="label">{{ 'form.state' | translate }}</label>

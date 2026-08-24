@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ProfileService } from '@core/services/profile.service';
 import { AuthService } from '@core/services/auth.service';
 import { Profile } from '@core/models/profile.model';
-import { UserRole } from '@core/models/user-role.enum';
+import { isAdminRole } from '@core/models/user-role.enum';
 import { encodeId } from '@core/utils/crypto-id';
 
 @Component({
@@ -23,7 +23,8 @@ export class ClientsComponent implements OnInit {
   ) {}
 
   get isAdmin(): boolean {
-    return this.auth.role === UserRole.Admin;
+    // isAdminRole cubre admin y super_admin — no comparar el enum a mano.
+    return isAdminRole(this.auth.role);
   }
 
   async ngOnInit(): Promise<void> {

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { SupabaseService } from './supabase.service';
-import { Lead } from '@core/models/lead.model';
+import { Lead, Submitter } from '@core/models/lead.model';
 import { TaxForm } from '@core/models/tax-form.model';
 import {
   IntakeValue,
@@ -63,11 +63,28 @@ export class LeadService {
     return data as Lead;
   }
 
-  /** Public submission of any form type → prospect row with form_type + snapshot. */
-  async createForType(formType: string, raw: IntakeValue): Promise<Lead> {
+  /**
+   * Envío público de cualquier formulario → fila con el tipo y el snapshot.
+   *
+   * `who` es quien declara estar enviándolo (obligatorio en el formulario
+   * público) y `userId` su cuenta, si tenía sesión. Se guardan aparte de los
+   * campos del formulario a propósito: en el alta de un empleado, `full_name`
+   * es el del empleado y `submitted_name` el del contable que lo manda.
+   */
+  async createForType(
+    formType: string,
+    raw: IntakeValue,
+    who?: Submitter,
+    userId?: string | null,
+    formSlug?: string | null
+  ): Promise<Lead> {
     const k: Record<string, any> =
       formType === 'client_profile' ? intakeKeyFields(raw) : dynamicKeyFields(raw);
     const lead: Lead = {
+      user_id: userId ?? null,
+      submitted_name: who?.name?.trim() || null,
+      submitted_email: who?.email?.trim().toLowerCase() || null,
+      form_slug: formSlug ?? null,
       tax_year: k['tax_year'] ?? null,
       full_name: k['full_name'] ?? null,
       email: k['email'] ?? null,
@@ -87,7 +104,7 @@ export class LeadService {
       notes: null,
       form_type: formType,
       extra: raw,
-      source: 'landing',
+      source: formSlug ? 'link:' + formSlug : 'landing',
       status: 'new'
     };
     const { data, error } = await this.sb.client
@@ -106,6 +123,23 @@ export class LeadService {
     const { data, error } = await this.sb.client
       .from(this.table)
       .select('*')
+      .order('created_at', { ascending: false });
+    if (error) {
+      throw error;
+    }
+    return (data ?? []) as Lead[];
+  }
+
+  /**
+   * Los envíos del cliente que ha iniciado sesión. La política `leads_select_own`
+   * es la que decide qué ve; aquí filtramos igualmente por user_id para no
+   * traernos de más cuando quien mira es del despacho.
+   */
+  async listMine(userId: string): Promise<Lead[]> {
+    const { data, error } = await this.sb.client
+      .from(this.table)
+      .select('id, created_at, form_type, form_slug, status, submitted_name, submitted_email, tax_year')
+      .eq('user_id', userId)
       .order('created_at', { ascending: false });
     if (error) {
       throw error;
