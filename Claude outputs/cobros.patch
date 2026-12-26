@@ -1,0 +1,2197 @@
+diff --git a/README.md b/README.md
+index bf33cf4..1873df9 100644
+--- a/README.md
++++ b/README.md
+@@ -268,11 +268,15 @@ src/assets/i18n/        # es.json / en.json
+   cliente (concepto, monto, fecha límite) y le manda el aviso por correo en
+   español o en inglés. El texto cambia solo según el cobro esté por vencer,
+   venza hoy o esté vencido, y antes de enviar se ve el correo tal como le llega
+-  al cliente. Cada intento queda en la bitácora, también los que fallan. Los
+-  avisos no salen solos: siempre los manda una persona. Mientras no haya llave de
+-  Resend funciona en modo de prueba: el aviso le llega a quien lo envía, no al
+-  cliente. El mensaje de texto está construido pero apagado — ver
+-  [`supabase/README.md`](./supabase/README.md).
++  al cliente. Se puede crear el mismo cobro para varios clientes y enviar el
++  aviso a todos los seleccionados: salen uno por uno, con opción de detener y de
++  reintentar sólo los que fallaron. Cada intento queda en la bitácora, también
++  los que fallan. Los avisos no salen solos: siempre los manda una persona.
++  Los cobros de un cliente con cuenta también se ven y se crean en su expediente
++  (`/preparer/clients/:id`), y uno que ya se cobró se puede registrar
++  directamente como pagado. Mientras no haya llave de Resend funciona en modo de
++  prueba: el aviso le llega a quien lo envía, no al cliente. El mensaje de texto
++  está construido pero apagado — ver [`supabase/README.md`](./supabase/README.md).
+ - **Datos de la empresa (admin):** dirección, teléfono, horario, año fiscal y
+   cifras de la landing, editables sin tocar código (`site_settings`).
+ - **Comentarios (admin):** las reseñas de la página de inicio se crean, ordenan,
+diff --git a/src/app/core/models/billing.model.ts b/src/app/core/models/billing.model.ts
+index deb49bd..0e22ff4 100644
+--- a/src/app/core/models/billing.model.ts
++++ b/src/app/core/models/billing.model.ts
+@@ -32,6 +32,7 @@ export interface BillingNotice {
+ 
+ export interface BillingCharge {
+   id: string;
++  client_id: string | null;
+   client_name: string;
+   client_email: string | null;
+   client_phone: string | null;
+@@ -46,23 +47,36 @@ export interface BillingCharge {
+   notices: BillingNotice[];
+ }
+ 
+-export interface ChargeDraft {
++/** A quién se le cobra. `id` es su perfil; null si no tiene cuenta. */
++export interface BillingClient {
+   id: string | null;
+-  client_name: string;
+-  client_email: string;
+-  client_phone: string;
++  name: string;
++  email: string;
++  phone: string;
++}
++
++export interface ChargeTerms {
+   lang: BillingLang;
+   concept: string;
+   amount: number | null;
+   due_date: string;
+   note: string;
++  /** Día en que pagó, si el cobro se registra ya pagado. */
++  paid_on: string | null;
+ }
+ 
+-export interface BillingClient {
+-  name: string;
+-  email: string;
+-  phone: string;
+-  label: string;
++/** Un cobro con lo que la lista y el diálogo de avisos muestran de él. */
++export interface ChargeRow {
++  charge: BillingCharge;
++  state: ChargeState;
++  due: string;
++  dueKey: string;
++  days: number;
++  paidOn: string;
++  lastNotice: BillingNotice | null;
++  lastNoticeKey: string;
++  lastNoticeAt: string;
++  sentCount: number;
+ }
+ 
+ export interface NoticePreview {
+@@ -82,6 +96,10 @@ export interface NoticeResult {
+   logged: boolean;
+ }
+ 
++export function clientLabel(client: BillingClient): string {
++  return `${client.name} · ${client.email || client.phone}`;
++}
++
+ export function isTestNotice(notice: BillingNotice): boolean {
+   return !!notice.provider_id?.startsWith('test/');
+ }
+diff --git a/src/app/core/services/billing.service.ts b/src/app/core/services/billing.service.ts
+index 28814de..bf4a29d 100644
+--- a/src/app/core/services/billing.service.ts
++++ b/src/app/core/services/billing.service.ts
+@@ -4,8 +4,9 @@ import { SupabaseService } from './supabase.service';
+ import {
+   BillingCharge,
+   BillingClient,
+-  ChargeDraft,
+   ChargeStatus,
++  ChargeTerms,
++  clientLabel,
+   NoticeChannel,
+   NoticePreview,
+   NoticeResult
+@@ -16,6 +17,7 @@ export const CLOSED_CHARGES_LIMIT = 500;
+ 
+ const NOTICE_FUNCTION = 'send-billing-notice';
+ const NOTICE_TIMEOUT_MS = 25000;
++const IDS_PER_REQUEST = 100;
+ const CHARGE_COLUMNS =
+   '*, notices:billing_notices(id, channel, kind, recipient, status, provider_id, error, created_at)';
+ 
+@@ -25,6 +27,12 @@ export class BillingNoticeError extends Error {
+   }
+ }
+ 
++/** La base no tiene las tablas de cobros, o le falta alguna columna. */
++export function needsBillingMigration(e: unknown): boolean {
++  const code = (e as { code?: string } | null)?.code ?? '';
++  return ['PGRST204', 'PGRST205', '42P01', '42703'].includes(code);
++}
++
+ /**
+  * Cobros y avisos de cobro.
+  *
+@@ -36,6 +44,9 @@ export class BillingNoticeError extends Error {
+  * CLOSED_CHARGES_LIMIT pagados o anulados: PostgREST corta en 1000 filas y sin
+  * esa separación los cobros viejos ya cerrados desplazarían a los pendientes.
+  *
++ * Un cobro ya pagado se guarda con la fecha de pago también como fecha límite.
++ * paid_at lleva las 17:00 UTC, que en todo Estados Unidos es ese mismo día.
++ *
+  * Los avisos salen por la Edge Function send-billing-notice, que es la que
+  * tiene la llave del proveedor de correo. Sus fallos llegan como
+  * BillingNoticeError con un `code`; 'unreachable' cubre tanto la función sin
+@@ -47,12 +58,15 @@ export class BillingService {
+ 
+   constructor(private readonly sb: SupabaseService) {}
+ 
+-  async list(): Promise<BillingCharge[]> {
+-    const charges = () =>
+-      this.sb.client
++  /** Todos los cobros o, con `clientId`, sólo los de ese cliente. */
++  async list(clientId?: string): Promise<BillingCharge[]> {
++    const charges = () => {
++      const query = this.sb.client
+         .from(this.table)
+         .select(CHARGE_COLUMNS)
+         .order('created_at', { referencedTable: 'notices', ascending: false });
++      return clientId ? query.eq('client_id', clientId) : query;
++    };
+     const [open, closed] = await Promise.all([
+       charges().eq('status', 'pending').order('due_date', { ascending: true }),
+       charges()
+@@ -67,11 +81,12 @@ export class BillingService {
+     return [...(open.data ?? []), ...(closed.data ?? [])] as BillingCharge[];
+   }
+ 
++  /** Clientes con cuenta y, si no están entre ellos, los contactos sin cuenta. */
+   async listClients(): Promise<BillingClient[]> {
+     const [profiles, contacts] = await Promise.all([
+       this.sb.client
+         .from('profiles')
+-        .select('full_name, email, phone')
++        .select('id, full_name, email, phone')
+         .eq('role', UserRole.Client),
+       this.sb.client
+         .from('crm_contacts')
+@@ -82,47 +97,63 @@ export class BillingService {
+     if (error) {
+       throw error;
+     }
+-    const byLabel = new Map<string, BillingClient>();
+-    for (const row of [...(profiles.data ?? []), ...(contacts.data ?? [])]) {
+-      const name = (row.full_name ?? '').trim();
+-      const email = (row.email ?? '').trim();
+-      const phone = (row.phone ?? '').trim();
+-      if (name && (email || phone)) {
+-        const label = `${name} · ${email || phone}`;
+-        byLabel.set(label.toLowerCase(), { name, email, phone, label });
++    const clients = new Map<string, BillingClient>();
++    const add = (id: string | null, row: Record<string, string | null>) => {
++      const client = {
++        id,
++        name: (row['full_name'] ?? '').trim(),
++        email: (row['email'] ?? '').trim(),
++        phone: (row['phone'] ?? '').trim()
++      };
++      const key = clientLabel(client).toLowerCase();
++      if (client.name && (client.email || client.phone) && !clients.has(key)) {
++        clients.set(key, client);
+       }
+-    }
+-    return [...byLabel.values()].sort((a, b) => a.name.localeCompare(b.name));
++    };
++    (profiles.data ?? []).forEach((row) => add(row.id, row));
++    (contacts.data ?? []).forEach((row) => add(null, row));
++    return [...clients.values()].sort((a, b) => a.name.localeCompare(b.name));
+   }
+ 
+-  async save(draft: ChargeDraft): Promise<BillingCharge> {
+-    const row = {
+-      client_name: draft.client_name.trim(),
+-      client_email: draft.client_email.trim() || null,
+-      client_phone: draft.client_phone.trim() || null,
+-      lang: draft.lang,
+-      concept: draft.concept.trim(),
+-      amount: draft.amount,
+-      due_date: draft.due_date,
+-      note: draft.note.trim() || null
+-    };
+-    const table = this.sb.client.from(this.table);
+-    const query = draft.id ? table.update(row).eq('id', draft.id) : table.insert(row);
+-    const { data, error } = await query.select(CHARGE_COLUMNS).single();
++  /** El mismo cobro para uno o varios clientes. */
++  async create(clients: BillingClient[], terms: ChargeTerms): Promise<BillingCharge[]> {
++    const payment = terms.paid_on
++      ? { status: 'paid', paid_at: `${terms.paid_on}T17:00:00Z` }
++      : {};
++    const { data, error } = await this.sb.client
++      .from(this.table)
++      .insert(clients.map((client) => ({ ...this.toRow(client, terms), ...payment })))
++      .select(CHARGE_COLUMNS);
+     if (error) {
+       throw error;
+     }
+-    return data as BillingCharge;
++    return data as BillingCharge[];
+   }
+ 
+-  async setStatus(id: string, status: ChargeStatus): Promise<void> {
+-    const { error } = await this.sb.client
++  async update(id: string, client: BillingClient, terms: ChargeTerms): Promise<BillingCharge> {
++    const { data, error } = await this.sb.client
+       .from(this.table)
+-      .update({ status, paid_at: status === 'paid' ? new Date().toISOString() : null })
+-      .eq('id', id);
++      .update(this.toRow(client, terms))
++      .eq('id', id)
++      .select(CHARGE_COLUMNS)
++      .single();
+     if (error) {
+       throw error;
+     }
++    return data as BillingCharge;
++  }
++
++  async setStatus(ids: string[], status: ChargeStatus): Promise<void> {
++    const change = { status, paid_at: status === 'paid' ? new Date().toISOString() : null };
++    for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) {
++      const { error } = await this.sb.client
++        .from(this.table)
++        .update(change)
++        .in('id', ids.slice(i, i + IDS_PER_REQUEST));
++      if (error) {
++        throw error;
++      }
++    }
+   }
+ 
+   previewNotice(chargeId: string): Promise<NoticePreview> {
+@@ -143,6 +174,20 @@ export class BillingService {
+     return results;
+   }
+ 
++  private toRow(client: BillingClient, terms: ChargeTerms) {
++    return {
++      client_id: client.id,
++      client_name: client.name.trim(),
++      client_email: client.email.trim() || null,
++      client_phone: client.phone.trim() || null,
++      lang: terms.lang,
++      concept: terms.concept.trim(),
++      amount: terms.amount,
++      due_date: terms.paid_on ?? terms.due_date,
++      note: terms.note.trim() || null
++    };
++  }
++
+   private async invoke<T>(body: Record<string, unknown>): Promise<T> {
+     const { data, error } = await this.sb.client.functions.invoke<T>(NOTICE_FUNCTION, {
+       body,
+diff --git a/src/app/features/preparer/pages/billing/billing.component.html b/src/app/features/preparer/pages/billing/billing.component.html
+index 01ea1f8..416a939 100644
+--- a/src/app/features/preparer/pages/billing/billing.component.html
++++ b/src/app/features/preparer/pages/billing/billing.component.html
+@@ -1,21 +1,27 @@
+-<section class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+-  <header class="mb-6 flex flex-wrap items-start justify-between gap-3">
+-    <div>
++<section [ngClass]="owner ? 'mb-6' : 'mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8'">
++  <header class="flex flex-wrap justify-between gap-3" [ngClass]="owner ? 'mb-3 items-center' : 'mb-6 items-start'">
++    <div *ngIf="!owner; else sectionTitle">
+       <h1 class="text-2xl font-extrabold text-gray-900">{{ 'billing.title' | translate }}</h1>
+       <p class="mt-1 text-gray-600">{{ 'billing.subtitle' | translate }}</p>
+     </div>
+-    <button type="button" (click)="newCharge()" class="btn-primary" [disabled]="!!draft">+ {{ 'billing.new' | translate }}</button>
++    <ng-template #sectionTitle>
++      <h2 class="text-base font-semibold text-gray-900">
++        {{ 'billing.title' | translate }}
++        <span *ngIf="totals.openCount" class="font-normal text-gray-500">· {{ 'billing.total.open' | translate }}: {{ totals.open | currency: 'USD' }}</span>
++      </h2>
++    </ng-template>
++    <button type="button" (click)="openForm()" class="btn-primary" [disabled]="!!form">+ {{ 'billing.new' | translate }}</button>
+   </header>
+ 
+-  <div *ngIf="error || errorKey" role="alert" class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+-    {{ errorKey ? (errorKey | translate) : error }}
+-  </div>
+-  <div *ngIf="sentTo.length" role="status" class="mb-6 rounded-lg border border-accent-300 bg-accent-50 p-4 text-sm text-accent-800">
+-    {{ (sentAsTest ? 'billing.testSentTo' : 'billing.sentTo') | translate: { to: sentTo.join(', ') } }}
+-    <ng-container *ngIf="unlogged">{{ 'billing.unlogged' | translate }}</ng-container>
++  <div *ngIf="error" role="alert" class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
++  <div *ngIf="saved as s" role="status" class="mb-6 rounded-lg border border-accent-300 bg-accent-50 p-4 text-sm text-accent-800">{{ s.key | translate: { n: s.n } }}</div>
++  <div *ngIf="sent as s" role="status" class="mb-6 rounded-lg border border-accent-300 bg-accent-50 p-4 text-sm text-accent-800">
++    <ng-container *ngIf="s.notified.length > 1; else sentToOne">{{ (s.test ? 'billing.testSentMany' : 'billing.sentMany') | translate: { n: s.notified.length, to: s.sentTo[0] } }}</ng-container>
++    <ng-template #sentToOne>{{ (s.test ? 'billing.testSentTo' : 'billing.sentTo') | translate: { to: s.sentTo.join(', ') } }}</ng-template>
++    <ng-container *ngIf="s.unlogged">{{ 'billing.unlogged' | translate }}</ng-container>
+   </div>
+ 
+-  <dl class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
++  <dl *ngIf="!owner" class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+     <div class="card !p-4">
+       <dt class="text-sm text-gray-500">{{ 'billing.total.open' | translate }} ({{ totals.openCount }})</dt>
+       <dd class="mt-1 text-xl font-extrabold sm:text-2xl text-gray-900">{{ totals.open | currency: 'USD' }}</dd>
+@@ -30,161 +36,83 @@
+     </div>
+   </dl>
+ 
+-  <form *ngIf="draft as d" (ngSubmit)="save(true)" (input)="recheck()" class="card mb-6 border-brand-200">
+-    <h2 class="mb-4 text-base font-semibold text-gray-900">{{ (d.id ? 'billing.edit' : 'billing.new') | translate }}</h2>
+-    <div class="grid gap-4 sm:grid-cols-6">
+-      <div class="sm:col-span-6">
+-        <label class="label" for="charge-client">{{ 'billing.field.client' | translate }} *</label>
+-        <input #clientInput id="charge-client" class="input" type="text" name="client" list="charge-clients" autocomplete="off"
+-               [ngModel]="d.client_name" (ngModelChange)="onClientInput($event, clientInput)" />
+-        <datalist id="charge-clients">
+-          <option *ngFor="let c of clients" [value]="c.label"></option>
+-        </datalist>
+-        <p *ngIf="problems.has('client_name'); else clientHint" class="field-error">{{ 'billing.need.client_name' | translate }}</p>
+-        <ng-template #clientHint><p class="mt-1 text-xs text-gray-500">{{ 'billing.field.clientHint' | translate }}</p></ng-template>
+-      </div>
+-      <div class="sm:col-span-3">
+-        <label class="label" for="charge-email">{{ 'contacts.email' | translate }}</label>
+-        <input id="charge-email" class="input" type="email" name="email" autocomplete="off" [(ngModel)]="d.client_email" />
+-        <p *ngIf="problems.has('contact')" class="field-error">{{ 'billing.need.contact' | translate }}</p>
+-      </div>
+-      <div class="sm:col-span-3">
+-        <label class="label" for="charge-phone">{{ 'contacts.phone' | translate }}</label>
+-        <input id="charge-phone" class="input" type="tel" name="phone" autocomplete="off" appUsPhone maxlength="14" placeholder="(617) 555-0123" [(ngModel)]="d.client_phone" />
+-      </div>
+-      <div class="sm:col-span-6">
+-        <label class="label" for="charge-concept">{{ 'billing.field.concept' | translate }} *</label>
+-        <input id="charge-concept" class="input" type="text" name="concept" autocomplete="off" [placeholder]="'billing.field.conceptExample' | translate" [(ngModel)]="d.concept" />
+-        <p *ngIf="problems.has('concept')" class="field-error">{{ 'billing.need.concept' | translate }}</p>
+-      </div>
+-      <div class="sm:col-span-2">
+-        <label class="label" for="charge-amount">{{ 'billing.field.amount' | translate }} *</label>
+-        <input id="charge-amount" class="input" type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" [(ngModel)]="d.amount" />
+-        <p *ngIf="problems.has('amount')" class="field-error">{{ 'billing.need.amount' | translate }}</p>
+-      </div>
+-      <div class="sm:col-span-2">
+-        <label class="label" for="charge-due">{{ 'billing.field.dueDate' | translate }} *</label>
+-        <input id="charge-due" class="input" type="date" name="due" [(ngModel)]="d.due_date" />
+-        <p *ngIf="problems.has('due_date')" class="field-error">{{ 'billing.need.due_date' | translate }}</p>
+-      </div>
+-      <div class="sm:col-span-2">
+-        <label class="label" for="charge-lang">{{ 'billing.field.lang' | translate }}</label>
+-        <select id="charge-lang" class="input" name="lang" [(ngModel)]="d.lang">
+-          <option value="es">Español</option>
+-          <option value="en">English</option>
+-        </select>
+-      </div>
+-      <div class="sm:col-span-6">
+-        <label class="label" for="charge-note">{{ 'billing.field.note' | translate }}</label>
+-        <textarea id="charge-note" class="input" rows="2" name="note" [(ngModel)]="d.note"></textarea>
+-        <p class="mt-1 text-xs text-gray-500">{{ 'billing.field.noteHint' | translate }}</p>
+-      </div>
+-    </div>
+-    <div class="mt-5 flex flex-wrap items-center justify-end gap-3">
+-      <button *ngIf="d.id as id" type="button" (click)="setStatus(id, 'void')" [disabled]="saving || busyId === id"
+-              class="mr-auto text-sm font-semibold text-red-600 hover:underline">{{ 'billing.void' | translate }}</button>
+-      <button type="button" (click)="cancel()" class="btn-secondary">{{ 'common.cancel' | translate }}</button>
+-      <button type="button" (click)="save(false)" class="btn-secondary" [disabled]="saving">{{ 'common.save' | translate }}</button>
+-      <button type="submit" class="btn-primary" [disabled]="saving">{{ (saving ? 'common.saving' : 'billing.saveAndNotify') | translate }}</button>
++  <app-charge-form *ngIf="form as f" [charge]="f.charge" [client]="owner" [directory]="directory"
++                   (saved)="onSaved($event)" (voided)="setStatus([$event.id], 'void')" (cancelled)="form = null"></app-charge-form>
++
++  <ng-container *ngIf="!owner">
++    <div class="mb-4 flex flex-col gap-3 sm:flex-row">
++      <input class="input flex-1" type="search" name="q" [(ngModel)]="q" (ngModelChange)="applyFilter()"
++             [placeholder]="'billing.search' | translate" [attr.aria-label]="'billing.search' | translate" />
++      <select class="input sm:!w-52" name="filter" [(ngModel)]="filter" (ngModelChange)="applyFilter()" [attr.aria-label]="'common.status' | translate">
++        <option *ngFor="let f of filters" [value]="f">{{ 'billing.filter.' + f | translate }}</option>
++      </select>
+     </div>
+-  </form>
+ 
+-  <div class="mb-4 flex flex-col gap-3 sm:flex-row">
+-    <input class="input flex-1" type="search" name="q" [(ngModel)]="q" (ngModelChange)="applyFilter()"
+-           [placeholder]="'billing.search' | translate" [attr.aria-label]="'billing.search' | translate" />
+-    <select class="input sm:!w-52" name="filter" [(ngModel)]="filter" (ngModelChange)="applyFilter()" [attr.aria-label]="'common.status' | translate">
+-      <option *ngFor="let f of filters" [value]="f">{{ 'billing.filter.' + f | translate }}</option>
+-    </select>
+-  </div>
++    <div *ngIf="selectable.length || selected.size" class="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-4 py-2.5 text-sm"
++         [ngClass]="selected.size ? 'border-brand-200 bg-brand-50' : 'border-gray-200 bg-white'">
++      <label *ngIf="selectable.length" class="flex items-center gap-2 font-medium text-gray-700">
++        <input type="checkbox" name="selectAll" class="h-4 w-4 rounded border-gray-300 text-brand-600" [checked]="allSelected" [indeterminate]="selected.size > 0 && !allSelected" (change)="toggleAll()" />
++        {{ 'billing.selectAll' | translate }}
++      </label>
++      <ng-container *ngIf="selected.size">
++        <span role="status" class="text-gray-700">{{ 'billing.selected' | translate: { n: selected.size } }} · {{ selectedTotal | currency: 'USD' }}</span>
++        <button type="button" (click)="selected.clear()" class="font-semibold text-brand-700 hover:underline">{{ 'billing.clearSelection' | translate }}</button>
++        <div class="flex gap-2 sm:ml-auto">
++          <button type="button" (click)="voidSelected()" [disabled]="busy" class="btn-secondary !px-3 !py-1.5 text-xs text-red-600">{{ 'billing.voidMany' | translate }}</button>
++          <button type="button" (click)="notify(selectedRows)" [disabled]="busy" class="btn-primary !px-3 !py-1.5 text-xs">{{ 'billing.notifyMany' | translate: { n: selected.size } }}</button>
++        </div>
++      </ng-container>
++    </div>
++  </ng-container>
+ 
+   <p *ngIf="loading" class="text-gray-500">{{ 'common.loading' | translate }}</p>
+-  <div *ngIf="!loading && !rows.length" class="card text-center text-gray-500">{{ (q ? 'common.noResults' : 'billing.empty') | translate }}</div>
++  <div *ngIf="!loading && !rows.length && !error" class="card text-center text-gray-500">{{ (q ? 'common.noResults' : owner ? 'billing.emptyClient' : 'billing.empty') | translate }}</div>
+ 
+   <ul *ngIf="rows.length" class="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+-    <li *ngFor="let r of rows; trackBy: trackById" class="grid gap-x-6 gap-y-3 p-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,5fr)_18rem] lg:items-center">
+-      <div class="min-w-0">
+-        <p class="truncate font-semibold text-gray-900">{{ r.charge.client_name }}</p>
+-        <p class="truncate text-sm text-gray-500">{{ r.charge.client_email || r.charge.client_phone }}</p>
+-      </div>
+-      <div class="min-w-0">
+-        <p class="font-semibold text-gray-900">{{ r.charge.amount | currency: 'USD' }}</p>
+-        <p class="line-clamp-2 text-sm text-gray-500" [title]="r.charge.concept">{{ r.charge.concept }}</p>
+-      </div>
+-      <div class="min-w-0 text-sm">
+-        <p class="flex flex-wrap items-center gap-2 text-gray-700">
+-          {{ r.due }}
+-          <span class="badge" [ngClass]="{
+-            'bg-brand-100 text-brand-800': r.state === 'upcoming',
+-            'bg-amber-100 text-amber-800': r.state === 'due_today',
+-            'bg-red-100 text-red-700': r.state === 'overdue',
+-            'bg-accent-100 text-accent-800': r.state === 'paid',
+-            'bg-gray-100 text-gray-600': r.state === 'void'
+-          }">{{ r.dueKey | translate: { n: r.days, at: r.paidOn } }}</span>
+-        </p>
+-        <p *ngIf="r.lastNotice || r.charge.status === 'pending'" class="mt-1 text-gray-500" [class.text-red-600]="r.lastNotice?.status === 'failed'" [title]="r.lastNotice?.error ?? ''">
+-          {{ r.lastNoticeKey | translate: { at: r.lastNoticeAt } }}
+-          <ng-container *ngIf="r.sentCount > 1">({{ r.sentCount }})</ng-container>
+-        </p>
+-      </div>
+-      <div class="flex flex-wrap gap-2 lg:justify-end">
+-        <ng-container *ngIf="r.charge.status === 'pending'; else closed">
+-          <button type="button" (click)="openNotice(r.charge.id)" class="btn-primary !px-3 !py-1.5 text-xs">{{ 'billing.notify' | translate }}</button>
+-          <button type="button" (click)="setStatus(r.charge.id, 'paid')" [disabled]="busyId === r.charge.id" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'billing.markPaid' | translate }}</button>
+-          <button type="button" (click)="edit(r.charge)" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'common.edit' | translate }}</button>
+-        </ng-container>
+-        <ng-template #closed>
+-          <button type="button" (click)="setStatus(r.charge.id, 'pending')" [disabled]="busyId === r.charge.id" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'billing.reopen' | translate }}</button>
+-        </ng-template>
++    <li *ngFor="let r of rows; trackBy: trackById" class="flex items-start gap-3 p-4 lg:items-center" [class.bg-brand-50]="selected.has(r.charge.id)">
++      <input *ngIf="!owner" type="checkbox" class="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-brand-600 lg:mt-0" [class.invisible]="r.charge.status !== 'pending'"
++             [checked]="selected.has(r.charge.id)" (change)="toggle(r.charge.id)" [attr.aria-label]="'billing.select' | translate: { name: r.charge.client_name }" />
++      <div class="grid min-w-0 flex-1 gap-x-6 gap-y-3 lg:items-center"
++           [ngClass]="owner ? 'lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_18rem]' : 'lg:grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,5fr)_18rem]'">
++        <div *ngIf="!owner" class="min-w-0">
++          <p class="truncate font-semibold text-gray-900">{{ r.charge.client_name }}</p>
++          <p class="truncate text-sm text-gray-500">{{ r.charge.client_email || r.charge.client_phone }}</p>
++        </div>
++        <div class="min-w-0">
++          <p class="font-semibold text-gray-900">{{ r.charge.amount | currency: 'USD' }}</p>
++          <p class="line-clamp-2 text-sm text-gray-500" [title]="r.charge.concept">{{ r.charge.concept }}</p>
++        </div>
++        <div class="min-w-0 text-sm">
++          <p class="flex flex-wrap items-center gap-2 text-gray-700">
++            {{ r.due }}
++            <span class="badge" [ngClass]="{
++              'bg-brand-100 text-brand-800': r.state === 'upcoming',
++              'bg-amber-100 text-amber-800': r.state === 'due_today',
++              'bg-red-100 text-red-700': r.state === 'overdue',
++              'bg-accent-100 text-accent-800': r.state === 'paid',
++              'bg-gray-100 text-gray-600': r.state === 'void'
++            }">{{ r.dueKey | translate: { n: r.days, at: r.paidOn } }}</span>
++          </p>
++          <p *ngIf="r.lastNotice || r.charge.status === 'pending'" class="mt-1 text-gray-500" [class.text-red-600]="r.lastNotice?.status === 'failed'" [title]="r.lastNotice?.error ?? ''">
++            {{ r.lastNoticeKey | translate: { at: r.lastNoticeAt } }}
++            <ng-container *ngIf="r.sentCount > 1">({{ r.sentCount }})</ng-container>
++          </p>
++        </div>
++        <div class="flex flex-wrap gap-2 lg:justify-end">
++          <ng-container *ngIf="r.charge.status === 'pending'; else closed">
++            <button type="button" (click)="notify([r])" class="btn-primary !px-3 !py-1.5 text-xs">{{ 'billing.notify' | translate }}</button>
++            <button type="button" (click)="setStatus([r.charge.id], 'paid')" [disabled]="busy" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'billing.markPaid' | translate }}</button>
++            <button type="button" (click)="openForm(r.charge)" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'common.edit' | translate }}</button>
++          </ng-container>
++          <ng-template #closed>
++            <button type="button" (click)="setStatus([r.charge.id], 'pending')" [disabled]="busy" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'billing.reopen' | translate }}</button>
++          </ng-template>
++        </div>
+       </div>
+     </li>
+   </ul>
+ 
+   <p *ngIf="closedCapped" class="mt-3 text-xs text-gray-500">{{ 'billing.closedCapped' | translate: { n: closedLimit } }}</p>
+ 
+-  <dialog #noticeDialog aria-labelledby="notice-title" (cancel)="onNoticeCancel($event)" (close)="onNoticeClosed()"
+-          class="w-[calc(100%-2rem)] max-w-2xl rounded-xl bg-white p-0 shadow-xl backdrop:bg-gray-900/50">
+-    <div *ngIf="dialog as d" class="p-5 sm:p-6">
+-      <h2 id="notice-title" class="text-lg font-bold text-gray-900">{{ 'billing.notice.title' | translate }}</h2>
+-      <p class="mt-1 text-sm text-gray-600">{{ d.row.charge.client_name }} · {{ d.row.charge.concept }} · {{ d.row.charge.amount | currency: 'USD' }}</p>
+-      <p *ngIf="d.row.lastNoticeKey === 'billing.lastSent'" class="mt-1 text-sm text-gray-600">{{ 'billing.notice.already' | translate: { at: d.row.lastNoticeAt } }}</p>
+-
+-      <p *ngIf="!d.preview && !d.errorKey" role="status" class="py-10 text-center text-sm text-gray-500">{{ 'billing.notice.preparing' | translate }}</p>
+-
+-      <ng-container *ngIf="d.preview as p">
+-        <fieldset class="mt-4" [disabled]="d.sending">
+-          <legend class="label">{{ 'billing.notice.via' | translate }}</legend>
+-          <div class="flex flex-col gap-2 text-sm text-gray-700">
+-            <label class="flex items-center gap-2">
+-              <input type="checkbox" name="viaEmail" class="h-4 w-4 rounded border-gray-300 text-brand-600 disabled:bg-gray-100" [(ngModel)]="d.channels.email" [disabled]="!canUse('email')" />
+-              <span class="font-medium">{{ 'billing.channel.email' | translate }}</span>
+-              <span class="min-w-0 truncate text-gray-500">{{ p.email ? (p.test_inbox || p.email.to) : ('billing.notice.noEmail' | translate) }}</span>
+-              <span *ngIf="p.test_inbox" class="badge bg-amber-100 text-amber-800">{{ 'billing.notice.test' | translate }}</span>
+-            </label>
+-            <label class="flex items-center gap-2">
+-              <input type="checkbox" name="viaSms" class="h-4 w-4 rounded border-gray-300 text-brand-600 disabled:bg-gray-100" [(ngModel)]="d.channels.sms" [disabled]="!canUse('sms')" />
+-              <span class="font-medium">{{ 'billing.channel.sms' | translate }}</span>
+-              <span class="text-gray-500">{{ p.available.sms ? (p.sms?.to || ('billing.notice.noPhone' | translate)) : ('billing.notice.smsSoon' | translate) }}</span>
+-            </label>
+-          </div>
+-        </fieldset>
+-
+-        <p *ngIf="p.test_inbox" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ 'billing.notice.testHint' | translate: { inbox: p.test_inbox } }}</p>
+-        <p *ngIf="d.channels.sms && p.sms as sms" class="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">{{ sms.body }}</p>
+-
+-        <div *ngIf="p.email as mail" class="mt-4 overflow-hidden rounded-lg border border-gray-200">
+-          <p class="border-b border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-900"><span class="text-gray-500">{{ 'tpl.subject' | translate }}:</span> {{ mail.subject }}</p>
+-          <iframe sandbox="" class="block h-[45vh] max-h-[26rem] w-full bg-gray-100" [title]="'billing.notice.preview' | translate" [srcdoc]="d.html"></iframe>
+-        </div>
+-      </ng-container>
+-
+-      <p *ngIf="d.errorKey" role="alert" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ d.errorKey | translate }}</p>
+-      <p *ngIf="d.needsActivation" role="alert" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ 'billing.notice.testActivation' | translate: { inbox: d.preview?.test_inbox } }}</p>
+-      <p *ngFor="let reason of d.rejections" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ 'billing.notice.rejected' | translate: { reason } }}</p>
+-
+-      <div class="mt-6 flex justify-end gap-3">
+-        <button type="button" (click)="closeNotice()" class="btn-secondary" [disabled]="d.sending">{{ 'common.close' | translate }}</button>
+-        <button *ngIf="d.preview" type="button" (click)="sendNotice()" class="btn-primary" [disabled]="d.sending || !chosenChannels.length">{{ (d.sending ? 'billing.notice.sending' : 'billing.notify') | translate }}</button>
+-      </div>
+-    </div>
+-  </dialog>
++  <app-notice-dialog (finished)="onNotified($event)"></app-notice-dialog>
+ </section>
+diff --git a/src/app/features/preparer/pages/billing/billing.component.ts b/src/app/features/preparer/pages/billing/billing.component.ts
+index a0ce884..55fea2b 100644
+--- a/src/app/features/preparer/pages/billing/billing.component.ts
++++ b/src/app/features/preparer/pages/billing/billing.component.ts
+@@ -1,142 +1,105 @@
+-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
++import { Component, Input, OnInit, ViewChild } from '@angular/core';
+ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+ import { TranslateService } from '@ngx-translate/core';
+ 
+ import {
+-  BillingNoticeError,
+   BillingService,
+-  CLOSED_CHARGES_LIMIT
++  CLOSED_CHARGES_LIMIT,
++  needsBillingMigration
+ } from '@core/services/billing.service';
+ import { SettingsService } from '@core/services/settings.service';
+ import {
+   BillingCharge,
+   BillingClient,
+-  BillingLang,
+   BillingNotice,
++  ChargeRow,
+   chargeState,
+-  ChargeDraft,
+   ChargeState,
+   ChargeStatus,
+   daysUntil,
+   isTestNotice,
+-  NoticeChannel,
+-  NoticePreview,
+   officeToday
+ } from '@core/models/billing.model';
++import { Profile } from '@core/models/profile.model';
++import { SavedCharges } from './charge-form/charge-form.component';
++import { NoticeDialogComponent, NoticeOutcome } from './notice-dialog/notice-dialog.component';
+ 
+-type Filter = 'open' | 'overdue' | 'paid' | 'void' | 'all';
+-type DraftField = 'client_name' | 'contact' | 'concept' | 'amount' | 'due_date';
+-
+-interface ChargeRow {
+-  charge: BillingCharge;
+-  state: ChargeState;
+-  due: string;
+-  dueKey: string;
+-  days: number;
+-  paidOn: string;
+-  lastNotice: BillingNotice | null;
+-  lastNoticeKey: string;
+-  lastNoticeAt: string;
+-  sentCount: number;
+-}
+-
+-interface NoticeDialog {
+-  row: ChargeRow;
+-  preview: NoticePreview | null;
+-  html: SafeHtml | null;
+-  channels: Record<NoticeChannel, boolean>;
+-  sending: boolean;
+-  attempted: boolean;
+-  errorKey: string;
+-  needsActivation: boolean;
+-  rejections: string[];
+-}
+-
+-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+-const KNOWN_ERRORS = [
+-  'unreachable',
+-  'unauthorized',
+-  'forbidden',
+-  'charge_not_found',
+-  'charge_closed',
+-  'channel_unavailable'
+-];
++type Filter = 'open' | 'unnotified' | 'overdue' | 'paid' | 'void' | 'all';
+ 
+ /**
+  * Cobros del despacho (personal).
+  *
+  * Autor: Miguel Eduardo Cabrera Girón
+- * Fecha: 2026-12-23
++ * Fecha: 2026-12-25
+  *
+- * Registra lo que debe cada cliente y le manda el aviso. Ningún aviso sale
+- * solo: siempre pasa por una vista previa que arma la misma Edge Function que
+- * lo envía, así que lo que se ve es lo que recibe el cliente. En modo de prueba
+- * el aviso le llega a quien lo envía y no cuenta como cliente avisado.
++ * Registra lo que debe cada cliente y le manda el aviso. En el módulo de Cobros
++ * se ven todos, con búsqueda, filtros y selección para avisar a varios a la
++ * vez. Con `client` es la sección de cobros dentro del perfil de ese cliente:
++ * sólo los suyos y sin selección.
+  *
+- * El canal de SMS aparece apagado mientras la función responda que no tiene
+- * proveedor configurado; no hay que tocar esta pantalla para encenderlo.
++ * En modo de prueba el aviso le llega a quien lo envía y no cuenta como cliente
++ * avisado.
+  */
+ @Component({
+   selector: 'app-preparer-billing',
+   templateUrl: './billing.component.html'
+ })
+ export class BillingComponent implements OnInit {
+-  @ViewChild('noticeDialog', { static: true })
+-  private readonly noticeDialog!: ElementRef<HTMLDialogElement>;
++  @Input() client: Profile | null = null;
++
++  @ViewChild(NoticeDialogComponent, { static: true })
++  private readonly notices!: NoticeDialogComponent;
+ 
+-  readonly filters: Filter[] = ['open', 'overdue', 'paid', 'void', 'all'];
++  readonly filters: Filter[] = ['open', 'unnotified', 'overdue', 'paid', 'void', 'all'];
+   readonly closedLimit = CLOSED_CHARGES_LIMIT;
++  readonly selected = new Set<string>();
+ 
+   loading = true;
+-  saving = false;
+-  busyId: string | null = null;
++  busy = false;
+   error = '';
+-  errorKey = '';
+-  sentTo: string[] = [];
+-  sentAsTest = false;
+-  unlogged = false;
++  saved: { key: string; n: number } | null = null;
++  sent: NoticeOutcome | null = null;
+ 
+-  clients: BillingClient[] = [];
++  owner: BillingClient | null = null;
++  directory: BillingClient[] = [];
+   rows: ChargeRow[] = [];
+   totals = { open: 0, openCount: 0, overdue: 0, overdueCount: 0, unnotified: 0 };
+   filter: Filter = 'open';
+   q = '';
+ 
+-  draft: ChargeDraft | null = null;
+-  problems = new Set<DraftField>();
+-  dialog: NoticeDialog | null = null;
++  form: { charge: BillingCharge | null } | null = null;
+ 
+-  private submitted = false;
+   private charges: BillingCharge[] = [];
+   private allRows: ChargeRow[] = [];
+ 
+   constructor(
+     private readonly billing: BillingService,
+     private readonly settings: SettingsService,
+-    private readonly translate: TranslateService,
+-    private readonly sanitizer: DomSanitizer
++    private readonly translate: TranslateService
+   ) {
+     this.translate.onLangChange.pipe(takeUntilDestroyed()).subscribe(() => this.buildRows());
+   }
+ 
+   async ngOnInit(): Promise<void> {
++    if (this.client) {
++      const { id, full_name, email, phone } = this.client;
++      this.owner = { id, name: full_name || email, email, phone: phone ?? '' };
++      this.filter = 'all';
++    }
+     await this.reload();
+     this.loading = false;
+-    try {
+-      this.clients = await this.billing.listClients();
+-    } catch (e) {
+-      console.warn('billing clients', e);
++    if (!this.client) {
++      try {
++        this.directory = await this.billing.listClients();
++      } catch (e) {
++        console.warn('billing clients', e);
++      }
+     }
+   }
+ 
+-  private get lang(): BillingLang {
+-    return this.translate.currentLang === 'es' ? 'es' : 'en';
+-  }
+-
+   private async reload(): Promise<void> {
+     try {
+-      this.charges = await this.billing.list();
++      this.charges = await this.billing.list(this.client?.id);
+       this.buildRows();
+     } catch (e) {
+       this.showError(e);
+@@ -144,7 +107,7 @@ export class BillingComponent implements OnInit {
+   }
+ 
+   private buildRows(): void {
+-    const locale = `${this.lang}-US`;
++    const locale = this.translate.currentLang === 'es' ? 'es-US' : 'en-US';
+     const timeZone = this.settings.biz.chatTimezone;
+     const dueFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+     const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone });
+@@ -175,17 +138,22 @@ export class BillingComponent implements OnInit {
+ 
+     const open = this.allRows.filter((r) => r.charge.status === 'pending');
+     const overdue = open.filter((r) => r.state === 'overdue');
+-    const sum = (rows: ChargeRow[]) => rows.reduce((total, r) => total + r.charge.amount, 0);
+     this.totals = {
+-      open: sum(open),
++      open: this.sum(open),
+       openCount: open.length,
+-      overdue: sum(overdue),
++      overdue: this.sum(overdue),
+       overdueCount: overdue.length,
+       unnotified: open.filter((r) => !r.sentCount).length
+     };
++    const pending = new Set(open.map((r) => r.charge.id));
++    this.selected.forEach((id) => pending.has(id) || this.selected.delete(id));
+     this.applyFilter();
+   }
+ 
++  private sum(rows: ChargeRow[]): number {
++    return rows.reduce((total, r) => total + r.charge.amount, 0);
++  }
++
+   applyFilter(): void {
+     const text = this.q.trim().toLowerCase();
+     this.rows = this.allRows
+@@ -199,17 +167,23 @@ export class BillingComponent implements OnInit {
+ 
+   get closedCapped(): boolean {
+     return (
+-      this.filter !== 'open' &&
+-      this.filter !== 'overdue' &&
++      ['paid', 'void', 'all'].includes(this.filter) &&
+       this.allRows.length - this.totals.openCount >= this.closedLimit
+     );
+   }
+ 
+   private matchesFilter(row: ChargeRow): boolean {
+-    if (this.filter === 'all') {
+-      return true;
++    const pending = row.charge.status === 'pending';
++    switch (this.filter) {
++      case 'all':
++        return true;
++      case 'open':
++        return pending;
++      case 'unnotified':
++        return pending && !row.sentCount;
++      default:
++        return row.state === this.filter;
+     }
+-    return this.filter === 'open' ? row.charge.status === 'pending' : row.state === this.filter;
+   }
+ 
+   private lastNoticeKey(notice: BillingNotice | null): string {
+@@ -236,240 +210,105 @@ export class BillingComponent implements OnInit {
+     return row.charge.id;
+   }
+ 
+-  newCharge(): void {
+-    this.openForm({
+-      id: null,
+-      client_name: '',
+-      client_email: '',
+-      client_phone: '',
+-      lang: this.lang,
+-      concept: '',
+-      amount: null,
+-      due_date: '',
+-      note: ''
+-    });
++  get selectable(): ChargeRow[] {
++    return this.rows.filter((r) => r.charge.status === 'pending');
+   }
+ 
+-  edit(charge: BillingCharge): void {
+-    this.openForm({
+-      id: charge.id,
+-      client_name: charge.client_name,
+-      client_email: charge.client_email ?? '',
+-      client_phone: charge.client_phone ?? '',
+-      lang: charge.lang,
+-      concept: charge.concept,
+-      amount: charge.amount,
+-      due_date: charge.due_date,
+-      note: charge.note ?? ''
+-    });
+-    window.scrollTo({ top: 0, behavior: 'smooth' });
++  get allSelected(): boolean {
++    return this.selectable.every((r) => this.selected.has(r.charge.id));
+   }
+ 
+-  private openForm(draft: ChargeDraft): void {
+-    this.clearMessages();
+-    this.submitted = false;
+-    this.problems.clear();
+-    this.draft = draft;
++  get selectedRows(): ChargeRow[] {
++    return this.allRows.filter((r) => this.selected.has(r.charge.id));
+   }
+ 
+-  cancel(): void {
+-    this.draft = null;
++  get selectedTotal(): number {
++    return this.sum(this.selectedRows);
+   }
+ 
+-  onClientInput(value: string, input: HTMLInputElement): void {
+-    if (!this.draft) {
+-      return;
+-    }
+-    const picked = this.clients.find((c) => c.label === value);
+-    this.draft.client_name = picked?.name ?? value;
+-    if (picked) {
+-      input.value = picked.name;
+-      this.draft.client_email = picked.email;
+-      this.draft.client_phone = picked.phone;
++  toggle(id: string): void {
++    if (!this.selected.delete(id)) {
++      this.selected.add(id);
+     }
+   }
+ 
+-  recheck(): void {
+-    if (this.submitted && this.draft) {
+-      this.problems = this.findProblems(this.draft);
+-    }
+-  }
+-
+-  private findProblems(draft: ChargeDraft): Set<DraftField> {
+-    const problems = new Set<DraftField>();
+-    const email = draft.client_email.trim();
+-    if (!draft.client_name.trim()) {
+-      problems.add('client_name');
+-    }
+-    if (email ? !EMAIL.test(email) : !draft.client_phone.trim()) {
+-      problems.add('contact');
+-    }
+-    if (!draft.concept.trim()) {
+-      problems.add('concept');
+-    }
+-    if (!draft.amount || draft.amount < 0.01) {
+-      problems.add('amount');
+-    }
+-    if (!draft.due_date) {
+-      problems.add('due_date');
+-    }
+-    return problems;
++  toggleAll(): void {
++    const remove = this.allSelected;
++    this.selectable.forEach(({ charge }) =>
++      remove ? this.selected.delete(charge.id) : this.selected.add(charge.id)
++    );
+   }
+ 
+-  async save(thenNotify: boolean): Promise<void> {
+-    if (!this.draft) {
+-      return;
+-    }
+-    this.submitted = true;
+-    this.recheck();
+-    if (this.problems.size) {
+-      return;
+-    }
+-    this.saving = true;
++  openForm(charge: BillingCharge | null = null): void {
+     this.clearMessages();
+-    try {
+-      const saved = await this.billing.save(this.draft);
+-      this.draft = null;
+-      await this.reload();
+-      if (thenNotify) {
+-        void this.openNotice(saved.id);
+-      }
+-    } catch (e) {
+-      this.showError(e);
+-    } finally {
+-      this.saving = false;
+-    }
++    this.form = { charge };
+   }
+ 
+-  async setStatus(id: string, status: ChargeStatus): Promise<void> {
+-    this.busyId = id;
++  async onSaved({ charges, notify }: SavedCharges): Promise<void> {
++    this.form = null;
+     this.clearMessages();
+-    try {
+-      await this.billing.setStatus(id, status);
+-      this.draft = null;
+-      await this.reload();
+-    } catch (e) {
+-      this.showError(e);
+-    } finally {
+-      this.busyId = null;
++    await this.reload();
++    const ids = new Set(charges.map((c) => c.id));
++    if (charges.length > 1) {
++      this.selected.clear();
++      this.allRows
++        .filter((r) => ids.has(r.charge.id) && r.charge.status === 'pending')
++        .forEach((r) => this.selected.add(r.charge.id));
+     }
+-  }
+-
+-  async openNotice(chargeId: string): Promise<void> {
+-    const row = this.allRows.find((r) => r.charge.id === chargeId);
+-    if (!row) {
++    if (notify) {
++      this.notify(this.allRows.filter((r) => ids.has(r.charge.id)));
+       return;
+     }
+-    this.clearMessages();
+-    const dialog: NoticeDialog = {
+-      row,
+-      preview: null,
+-      html: null,
+-      channels: { email: false, sms: false },
+-      sending: false,
+-      attempted: false,
+-      errorKey: '',
+-      needsActivation: false,
+-      rejections: []
++    const kind = charges[0].status === 'paid' ? 'paid' : 'pending';
++    this.saved = {
++      key: `billing.saved.${kind}${charges.length > 1 ? 'Many' : ''}`,
++      n: charges.length
+     };
+-    this.dialog = dialog;
+-    this.noticeDialog.nativeElement.showModal();
+-    try {
+-      const preview = await this.billing.previewNotice(chargeId);
+-      dialog.preview = preview;
+-      dialog.html = preview.email && this.sanitizer.bypassSecurityTrustHtml(preview.email.html);
+-      dialog.channels.email = this.canUse('email');
+-    } catch (e) {
+-      dialog.errorKey = this.noticeErrorKey(e);
+-    }
+   }
+ 
+-  canUse(channel: NoticeChannel): boolean {
+-    const preview = this.dialog?.preview;
+-    return !!preview?.available[channel] && !!preview[channel];
++  notify(rows: ChargeRow[]): void {
++    if (rows.length) {
++      this.clearMessages();
++      this.notices.open(rows);
++    }
+   }
+ 
+-  get chosenChannels(): NoticeChannel[] {
+-    const channels = this.dialog?.channels;
+-    return (['email', 'sms'] as NoticeChannel[]).filter((c) => channels?.[c]);
++  async onNotified(outcome: NoticeOutcome): Promise<void> {
++    this.sent = outcome.sentTo.length ? outcome : null;
++    outcome.notified.forEach((id) => this.selected.delete(id));
++    await this.reload();
+   }
+ 
+-  async sendNotice(): Promise<void> {
+-    const dialog = this.dialog;
+-    const channels = this.chosenChannels;
+-    if (!dialog?.preview || !channels.length || dialog.sending) {
+-      return;
+-    }
+-    dialog.sending = true;
+-    dialog.attempted = true;
+-    dialog.errorKey = '';
+-    dialog.needsActivation = false;
+-    dialog.rejections = [];
++  async setStatus(ids: string[], status: ChargeStatus): Promise<void> {
++    this.busy = true;
++    this.clearMessages();
+     try {
+-      const results = await this.billing.sendNotice(
+-        dialog.row.charge.id,
+-        channels,
+-        dialog.preview.request_id
+-      );
+-      for (const result of results) {
+-        if (result.status === 'sent') {
+-          this.sentTo.push(result.recipient);
+-          this.sentAsTest = !!dialog.preview.test_inbox;
+-          dialog.channels[result.channel] = false;
+-        } else if (result.error === 'test_activation') {
+-          dialog.needsActivation = true;
+-        } else {
+-          dialog.rejections.push(result.error ?? '');
+-        }
+-        this.unlogged ||= !result.logged;
+-      }
+-      if (!dialog.rejections.length && !dialog.needsActivation) {
+-        this.closeNotice();
+-      }
++      await this.billing.setStatus(ids, status);
++      this.form = null;
++      await this.reload();
+     } catch (e) {
+-      dialog.errorKey = this.noticeErrorKey(e);
++      this.showError(e);
+     } finally {
+-      dialog.sending = false;
+-      if (this.dialog !== dialog) {
+-        await this.reload();
+-      }
++      this.busy = false;
+     }
+   }
+ 
+-  closeNotice(): void {
+-    this.noticeDialog.nativeElement.close();
+-  }
+-
+-  onNoticeCancel(event: Event): void {
+-    if (this.dialog?.sending) {
+-      event.preventDefault();
+-    }
+-  }
+-
+-  async onNoticeClosed(): Promise<void> {
+-    const attempted = this.dialog?.attempted;
+-    this.dialog = null;
+-    if (attempted) {
+-      await this.reload();
++  async voidSelected(): Promise<void> {
++    const ids = [...this.selected];
++    if (confirm(this.translate.instant('billing.voidConfirm', { n: ids.length }))) {
++      await this.setStatus(ids, 'void');
+     }
+   }
+ 
+   private clearMessages(): void {
+     this.error = '';
+-    this.errorKey = '';
+-    this.sentTo = [];
+-    this.sentAsTest = false;
+-    this.unlogged = false;
++    this.saved = null;
++    this.sent = null;
+   }
+ 
+   private showError(e: unknown): void {
+-    const { code, message } = (e ?? {}) as { code?: string; message?: string };
+-    this.errorKey = code === 'PGRST205' || code === '42P01' ? 'billing.migrationMissing' : '';
+-    this.error = this.errorKey ? '' : message ?? String(e);
+-  }
+-
+-  private noticeErrorKey(e: unknown): string {
+-    const code = e instanceof BillingNoticeError ? e.code : '';
+-    return `billing.err.${KNOWN_ERRORS.includes(code) ? code : 'generic'}`;
++    this.error = needsBillingMigration(e)
++      ? this.translate.instant('billing.migrationMissing')
++      : (e as { message?: string } | null)?.message ?? String(e);
+   }
+ }
+diff --git a/src/app/features/preparer/pages/billing/charge-form/charge-form.component.html b/src/app/features/preparer/pages/billing/charge-form/charge-form.component.html
+new file mode 100644
+index 0000000..f24cfe5
+--- /dev/null
++++ b/src/app/features/preparer/pages/billing/charge-form/charge-form.component.html
+@@ -0,0 +1,116 @@
++<form (ngSubmit)="save(true)" (input)="recheck()" class="card mb-6 scroll-mt-20 border-brand-200">
++  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
++    <h2 class="text-base font-semibold text-gray-900">{{ (charge ? 'billing.edit' : 'billing.new') | translate }}</h2>
++    <div *ngIf="!charge && !client" class="inline-flex overflow-hidden rounded-lg border border-gray-300 text-sm font-semibold">
++      <button type="button" (click)="several = false; recheck()" [attr.aria-pressed]="!several" class="px-3 py-1.5 transition" [ngClass]="several ? 'bg-white text-gray-600' : 'bg-brand-600 text-white'">{{ 'billing.oneClient' | translate }}</button>
++      <button type="button" (click)="several = true; recheck()" [attr.aria-pressed]="several" class="px-3 py-1.5 transition" [ngClass]="several ? 'bg-brand-600 text-white' : 'bg-white text-gray-600'">{{ 'billing.severalClients' | translate }}</button>
++    </div>
++  </div>
++
++  <div class="grid gap-4 sm:grid-cols-6">
++    <ng-container *ngIf="!several; else pickClients">
++      <div class="sm:col-span-6">
++        <label class="label" for="charge-client">{{ (client ? 'contacts.name' : 'billing.field.client') | translate }} *</label>
++        <input #nameInput id="charge-client" class="input" type="text" name="client" autocomplete="off" [attr.list]="client ? null : 'charge-clients'"
++               [ngModel]="recipient.name" (ngModelChange)="onNameInput($event, nameInput)" />
++        <datalist *ngIf="!client" id="charge-clients">
++          <option *ngFor="let c of directory" [value]="label(c)"></option>
++        </datalist>
++        <p *ngIf="problems.has('name')" class="field-error">{{ 'billing.need.client_name' | translate }}</p>
++        <p *ngIf="!client && !problems.has('name')" class="mt-1 text-xs text-gray-500">{{ 'billing.field.clientHint' | translate }}</p>
++      </div>
++      <div class="sm:col-span-3">
++        <label class="label" for="charge-email">{{ 'contacts.email' | translate }}</label>
++        <input id="charge-email" class="input" type="email" name="email" autocomplete="off" [(ngModel)]="recipient.email" />
++        <p *ngIf="problems.has('contact')" class="field-error">{{ 'billing.need.contact' | translate }}</p>
++      </div>
++      <div class="sm:col-span-3">
++        <label class="label" for="charge-phone">{{ 'contacts.phone' | translate }}</label>
++        <input id="charge-phone" class="input" type="tel" name="phone" autocomplete="off" appUsPhone maxlength="14" placeholder="(617) 555-0123" [(ngModel)]="recipient.phone" />
++      </div>
++    </ng-container>
++
++    <ng-template #pickClients>
++      <fieldset class="min-w-0 sm:col-span-6">
++        <legend class="label">{{ 'billing.field.clients' | translate }} *</legend>
++        <div class="rounded-lg border border-gray-300">
++          <div class="flex flex-wrap items-center gap-3 border-b border-gray-200 p-2.5">
++            <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
++              <input type="checkbox" name="pickAll" class="h-4 w-4 rounded border-gray-300 text-brand-600" [checked]="allPicked" [indeterminate]="picked.size > 0 && !allPicked" [disabled]="!found.length" (change)="toggleAll()" />
++              {{ 'billing.selectAll' | translate }}
++            </label>
++            <span class="text-sm text-gray-500" role="status">{{ 'billing.selected' | translate: { n: picked.size } }}</span>
++            <input class="input min-w-0 flex-1 basis-48 !py-1.5" type="search" name="search" autocomplete="off" [(ngModel)]="search" (keydown.enter)="$event.preventDefault()"
++                   [placeholder]="'billing.field.clientsSearch' | translate" [attr.aria-label]="'billing.field.clientsSearch' | translate" />
++          </div>
++          <ul class="max-h-64 divide-y divide-gray-100 overflow-y-auto">
++            <li *ngFor="let c of found">
++              <label class="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-gray-50">
++                <input type="checkbox" class="h-4 w-4 shrink-0 rounded border-gray-300 text-brand-600" [checked]="picked.has(c)" (change)="toggle(c)" />
++                <span class="min-w-0 flex-1 truncate font-medium text-gray-900">{{ c.name }}</span>
++                <span class="min-w-0 max-w-[50%] truncate text-gray-500">{{ c.email || c.phone }}</span>
++                <span *ngIf="!c.email" class="badge shrink-0 bg-amber-100 text-amber-800">{{ 'billing.noEmail' | translate }}</span>
++              </label>
++            </li>
++            <li *ngIf="!found.length" class="px-3 py-4 text-center text-sm text-gray-500">{{ 'common.noResults' | translate }}</li>
++          </ul>
++        </div>
++        <p *ngIf="problems.has('clients')" class="field-error">{{ 'billing.need.clients' | translate }}</p>
++        <p *ngIf="!problems.has('clients')" class="mt-1 text-xs text-gray-500">{{ 'billing.field.clientsHint' | translate }}</p>
++      </fieldset>
++    </ng-template>
++
++    <div class="sm:col-span-6">
++      <label class="label" for="charge-concept">{{ 'billing.field.concept' | translate }} *</label>
++      <input id="charge-concept" class="input" type="text" name="concept" autocomplete="off" [placeholder]="'billing.field.conceptExample' | translate" [(ngModel)]="terms.concept" />
++      <p *ngIf="problems.has('concept')" class="field-error">{{ 'billing.need.concept' | translate }}</p>
++    </div>
++
++    <label *ngIf="!charge" class="flex items-start gap-2 text-sm text-gray-700 sm:col-span-6">
++      <input type="checkbox" name="paid" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-600" [(ngModel)]="paid" (ngModelChange)="recheck()" />
++      <span><span class="font-medium">{{ 'billing.field.paid' | translate }}</span><span class="ml-1 text-gray-500">{{ 'billing.field.paidHint' | translate }}</span></span>
++    </label>
++
++    <div class="sm:col-span-2">
++      <label class="label" for="charge-amount">{{ 'billing.field.amount' | translate }} *</label>
++      <input id="charge-amount" class="input" type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" [(ngModel)]="terms.amount" />
++      <p *ngIf="problems.has('amount')" class="field-error">{{ 'billing.need.amount' | translate }}</p>
++    </div>
++
++    <div *ngIf="paid; else notPaid" class="sm:col-span-2">
++      <label class="label" for="charge-paid-on">{{ 'billing.field.paidOn' | translate }} *</label>
++      <input id="charge-paid-on" class="input" type="date" name="paidOn" [max]="today" [(ngModel)]="terms.paid_on" />
++      <p *ngIf="problems.has('paid_on')" class="field-error">{{ 'billing.need.paid_on' | translate }}</p>
++    </div>
++    <ng-template #notPaid>
++      <div class="sm:col-span-2">
++        <label class="label" for="charge-due">{{ 'billing.field.dueDate' | translate }} *</label>
++        <input id="charge-due" class="input" type="date" name="due" [(ngModel)]="terms.due_date" />
++        <p *ngIf="problems.has('due_date')" class="field-error">{{ 'billing.need.due_date' | translate }}</p>
++      </div>
++      <div class="sm:col-span-2">
++        <label class="label" for="charge-lang">{{ 'billing.field.lang' | translate }}</label>
++        <select id="charge-lang" class="input" name="lang" [(ngModel)]="terms.lang">
++          <option value="es">Español</option>
++          <option value="en">English</option>
++        </select>
++      </div>
++      <div class="sm:col-span-6">
++        <label class="label" for="charge-note">{{ 'billing.field.note' | translate }}</label>
++        <textarea id="charge-note" class="input" rows="2" name="note" [(ngModel)]="terms.note"></textarea>
++        <p class="mt-1 text-xs text-gray-500">{{ 'billing.field.noteHint' | translate }}</p>
++      </div>
++    </ng-template>
++  </div>
++
++  <p *ngIf="error" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
++
++  <div class="mt-5 flex flex-wrap items-center justify-end gap-3">
++    <button *ngIf="charge as c" type="button" (click)="voided.emit(c)" [disabled]="saving" class="mr-auto text-sm font-semibold text-red-600 hover:underline">{{ 'billing.void' | translate }}</button>
++    <button type="button" (click)="cancelled.emit()" class="btn-secondary" [disabled]="saving">{{ 'common.cancel' | translate }}</button>
++    <button *ngIf="!paid" type="button" (click)="save(false)" class="btn-secondary" [disabled]="saving">
++      {{ several && picked.size > 1 ? ('billing.createMany' | translate: { n: picked.size }) : ('common.save' | translate) }}
++    </button>
++    <button type="submit" class="btn-primary" [disabled]="saving">{{ submitKey | translate: { n: picked.size } }}</button>
++  </div>
++</form>
+diff --git a/src/app/features/preparer/pages/billing/charge-form/charge-form.component.ts b/src/app/features/preparer/pages/billing/charge-form/charge-form.component.ts
+new file mode 100644
+index 0000000..ff2e65e
+--- /dev/null
++++ b/src/app/features/preparer/pages/billing/charge-form/charge-form.component.ts
+@@ -0,0 +1,230 @@
++import {
++  Component,
++  ElementRef,
++  EventEmitter,
++  Input,
++  OnChanges,
++  Output,
++  SimpleChanges
++} from '@angular/core';
++import { TranslateService } from '@ngx-translate/core';
++
++import { BillingService, needsBillingMigration } from '@core/services/billing.service';
++import { SettingsService } from '@core/services/settings.service';
++import {
++  BillingCharge,
++  BillingClient,
++  ChargeTerms,
++  clientLabel,
++  officeToday
++} from '@core/models/billing.model';
++
++type Field = 'clients' | 'name' | 'contact' | 'concept' | 'amount' | 'due_date' | 'paid_on';
++
++export interface SavedCharges {
++  charges: BillingCharge[];
++  notify: boolean;
++}
++
++const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
++
++/**
++ * Formulario de cobro: crear uno, crear el mismo para varios clientes o editar.
++ *
++ * Autor: Miguel Eduardo Cabrera Girón
++ * Fecha: 2026-12-25
++ *
++ * Con `client` el cobro es siempre de esa persona, que es como se usa dentro de
++ * su perfil. Sin él, el cliente se busca en `directory` o se escribe a mano; en
++ * ese caso, si el correo es de alguien con cuenta, el cobro queda en su perfil.
++ *
++ * «Ya está pagado» registra un cobro hecho de antemano: se guarda cerrado, con
++ * su fecha de pago, y no ofrece enviar ningún aviso.
++ */
++@Component({
++  selector: 'app-charge-form',
++  templateUrl: './charge-form.component.html'
++})
++export class ChargeFormComponent implements OnChanges {
++  @Input() charge: BillingCharge | null = null;
++  @Input() client: BillingClient | null = null;
++  @Input() directory: BillingClient[] = [];
++
++  @Output() readonly saved = new EventEmitter<SavedCharges>();
++  @Output() readonly voided = new EventEmitter<BillingCharge>();
++  @Output() readonly cancelled = new EventEmitter<void>();
++
++  readonly label = clientLabel;
++  readonly picked = new Set<BillingClient>();
++
++  recipient!: BillingClient;
++  terms!: ChargeTerms;
++  several = false;
++  search = '';
++  paid = false;
++  today = '';
++
++  problems = new Set<Field>();
++  saving = false;
++  error = '';
++
++  private submitted = false;
++
++  constructor(
++    private readonly billing: BillingService,
++    private readonly settings: SettingsService,
++    private readonly translate: TranslateService,
++    private readonly host: ElementRef<HTMLElement>
++  ) {}
++
++  ngOnChanges(changes: SimpleChanges): void {
++    if (changes['charge'] || changes['client']) {
++      this.reset();
++      setTimeout(() => this.host.nativeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
++    }
++  }
++
++  private reset(): void {
++    const { charge } = this;
++    this.today = officeToday(this.settings.biz.chatTimezone);
++    this.recipient = charge
++      ? {
++          id: charge.client_id,
++          name: charge.client_name,
++          email: charge.client_email ?? '',
++          phone: charge.client_phone ?? ''
++        }
++      : { ...(this.client ?? { id: null, name: '', email: '', phone: '' }) };
++    this.terms = {
++      lang: charge?.lang ?? (this.translate.currentLang === 'es' ? 'es' : 'en'),
++      concept: charge?.concept ?? '',
++      amount: charge?.amount ?? null,
++      due_date: charge?.due_date ?? '',
++      note: charge?.note ?? '',
++      paid_on: this.today
++    };
++    this.several = false;
++    this.paid = false;
++    this.picked.clear();
++    this.search = '';
++    this.submitted = false;
++    this.problems.clear();
++    this.error = '';
++  }
++
++  get submitKey(): string {
++    if (this.saving) {
++      return 'common.saving';
++    }
++    const many = this.several && this.picked.size > 1;
++    if (this.paid) {
++      return many ? 'billing.createMany' : 'common.save';
++    }
++    return many ? 'billing.createManyAndNotify' : 'billing.saveAndNotify';
++  }
++
++  onNameInput(value: string, input: HTMLInputElement): void {
++    const known = this.client ? null : this.directory.find((c) => clientLabel(c) === value);
++    if (known) {
++      this.recipient = { ...known };
++      input.value = known.name;
++    } else {
++      this.recipient.name = value;
++      this.recipient.id = null;
++    }
++  }
++
++  get found(): BillingClient[] {
++    const text = this.search.trim().toLowerCase();
++    return this.directory.filter((c) =>
++      `${c.name} ${c.email} ${c.phone}`.toLowerCase().includes(text)
++    );
++  }
++
++  get allPicked(): boolean {
++    const found = this.found;
++    return found.length > 0 && found.every((c) => this.picked.has(c));
++  }
++
++  toggle(client: BillingClient): void {
++    if (!this.picked.delete(client)) {
++      this.picked.add(client);
++    }
++    this.recheck();
++  }
++
++  toggleAll(): void {
++    const remove = this.allPicked;
++    this.found.forEach((c) => (remove ? this.picked.delete(c) : this.picked.add(c)));
++    this.recheck();
++  }
++
++  recheck(): void {
++    if (this.submitted) {
++      this.problems = this.findProblems();
++    }
++  }
++
++  private findProblems(): Set<Field> {
++    const problems = new Set<Field>();
++    const { concept, amount, due_date, paid_on } = this.terms;
++    if (this.several) {
++      if (!this.picked.size) {
++        problems.add('clients');
++      }
++    } else {
++      const email = this.recipient.email.trim();
++      if (!this.recipient.name.trim()) {
++        problems.add('name');
++      }
++      if (email ? !EMAIL.test(email) : !this.recipient.phone.trim()) {
++        problems.add('contact');
++      }
++    }
++    if (!concept.trim()) {
++      problems.add('concept');
++    }
++    if (!amount || amount < 0.01) {
++      problems.add('amount');
++    }
++    if (this.paid && (!paid_on || paid_on > this.today)) {
++      problems.add('paid_on');
++    }
++    if (!this.paid && !due_date) {
++      problems.add('due_date');
++    }
++    return problems;
++  }
++
++  async save(notify: boolean): Promise<void> {
++    this.submitted = true;
++    this.recheck();
++    if (this.problems.size || this.saving) {
++      return;
++    }
++    this.saving = true;
++    this.error = '';
++    try {
++      const terms = { ...this.terms, paid_on: this.paid ? this.terms.paid_on : null };
++      const charges = this.charge
++        ? [await this.billing.update(this.charge.id, this.linked(), terms)]
++        : await this.billing.create(this.several ? [...this.picked] : [this.linked()], terms);
++      this.saved.emit({ charges, notify: notify && !this.paid });
++    } catch (e) {
++      this.error = needsBillingMigration(e)
++        ? this.translate.instant('billing.migrationMissing')
++        : (e as { message?: string })?.message ?? String(e);
++    } finally {
++      this.saving = false;
++    }
++  }
++
++  private linked(): BillingClient {
++    const email = this.recipient.email.trim().toLowerCase();
++    const account = this.directory.find((c) => c.id && c.email && c.email.toLowerCase() === email);
++    return {
++      ...this.recipient,
++      id: this.client?.id ?? this.recipient.id ?? account?.id ?? null
++    };
++  }
++}
+diff --git a/src/app/features/preparer/pages/billing/notice-dialog/notice-dialog.component.html b/src/app/features/preparer/pages/billing/notice-dialog/notice-dialog.component.html
+new file mode 100644
+index 0000000..68db181
+--- /dev/null
++++ b/src/app/features/preparer/pages/billing/notice-dialog/notice-dialog.component.html
+@@ -0,0 +1,93 @@
++<dialog #host aria-labelledby="notice-title" (cancel)="onCancel($event)" (close)="onClosed()"
++        class="w-[calc(100%-2rem)] max-w-2xl rounded-xl bg-white p-0 shadow-xl backdrop:bg-gray-900/50">
++  <div *ngIf="shown as s" class="p-5 sm:p-6">
++    <ng-container *ngIf="!many; else severalRecipients">
++      <h2 id="notice-title" class="text-lg font-bold text-gray-900">{{ 'billing.notice.title' | translate }}</h2>
++      <p class="mt-1 text-sm text-gray-600">{{ s.row.charge.client_name }} · {{ s.row.charge.concept }} · {{ s.row.charge.amount | currency: 'USD' }}</p>
++      <p *ngIf="s.row.lastNoticeKey === 'billing.lastSent'" class="mt-1 text-sm text-gray-600">{{ 'billing.notice.already' | translate: { at: s.row.lastNoticeAt } }}</p>
++    </ng-container>
++
++    <ng-template #severalRecipients>
++      <h2 id="notice-title" class="text-lg font-bold text-gray-900">{{ 'billing.notice.titleMany' | translate: { n: recipients.length } }}</h2>
++      <p class="mt-1 text-sm text-gray-600">{{ total | currency: 'USD' }} · {{ 'billing.notice.pickPreview' | translate }}</p>
++      <ul #list class="mt-3 max-h-52 divide-y divide-gray-100 overflow-y-auto rounded-lg border border-gray-200">
++        <li *ngFor="let r of recipients">
++          <button type="button" (click)="show(r)" [disabled]="sending" [attr.aria-pressed]="r === s"
++                  class="flex w-full items-start gap-3 px-3 py-2 text-left text-sm" [ngClass]="r === s ? 'bg-brand-50' : 'hover:bg-gray-50'">
++            <span class="min-w-0 flex-1">
++              <span class="block truncate font-medium text-gray-900">{{ r.row.charge.client_name }}</span>
++              <span class="block truncate text-gray-500">{{ r.row.charge.client_email || r.row.charge.client_phone }}</span>
++              <span *ngIf="r.reason" class="block text-red-600">{{ r.reason }}</span>
++            </span>
++            <span class="shrink-0 text-right">
++              <span class="block font-medium text-gray-900">{{ r.row.charge.amount | currency: 'USD' }}</span>
++              <ng-container [ngSwitch]="r.progress">
++                <span *ngSwitchCase="'sending'" class="block text-brand-700">{{ 'billing.notice.sending' | translate }}</span>
++                <span *ngSwitchCase="'sent'" class="block text-accent-700">✓ {{ 'billing.notice.sent' | translate }}</span>
++                <span *ngSwitchCase="'failed'" class="block text-red-600">{{ 'billing.notice.failed' | translate }}</span>
++                <ng-container *ngSwitchDefault>
++                  <span *ngIf="!r.row.charge.client_email; else before" class="badge bg-amber-100 text-amber-800">{{ 'billing.noEmail' | translate }}</span>
++                  <ng-template #before>
++                    <span *ngIf="r.row.lastNoticeKey === 'billing.lastSent'" class="block text-gray-500">{{ 'billing.lastSent' | translate: { at: r.row.lastNoticeAt } }}</span>
++                  </ng-template>
++                </ng-container>
++              </ng-container>
++            </span>
++          </button>
++        </li>
++      </ul>
++    </ng-template>
++
++    <p *ngIf="!s.preview && !errorKey" role="status" class="py-10 text-center text-sm text-gray-500">{{ 'billing.notice.preparing' | translate }}</p>
++
++    <ng-container *ngIf="s.preview as p">
++      <fieldset class="mt-4" [disabled]="sending">
++        <legend class="label">{{ 'billing.notice.via' | translate }}</legend>
++        <div class="flex flex-col gap-2 text-sm text-gray-700">
++          <label class="flex items-center gap-2">
++            <input type="checkbox" name="viaEmail" class="h-4 w-4 rounded border-gray-300 text-brand-600 disabled:bg-gray-100" [(ngModel)]="channels.email" [disabled]="!canUse('email')" />
++            <span class="font-medium">{{ 'billing.channel.email' | translate }}</span>
++            <span class="min-w-0 truncate text-gray-500">
++              <ng-container *ngIf="many; else oneEmail">{{ 'billing.notice.withEmail' | translate: { n: reached('email'), total: recipients.length } }}</ng-container>
++              <ng-template #oneEmail>{{ p.email ? (testInbox || p.email.to) : ('billing.notice.noEmail' | translate) }}</ng-template>
++            </span>
++            <span *ngIf="testInbox" class="badge shrink-0 bg-amber-100 text-amber-800">{{ 'billing.notice.test' | translate }}</span>
++          </label>
++          <label class="flex items-center gap-2">
++            <input type="checkbox" name="viaSms" class="h-4 w-4 rounded border-gray-300 text-brand-600 disabled:bg-gray-100" [(ngModel)]="channels.sms" [disabled]="!canUse('sms')" />
++            <span class="font-medium">{{ 'billing.channel.sms' | translate }}</span>
++            <span class="text-gray-500">
++              <ng-container *ngIf="isOn('sms'); else smsOff">
++                {{ many ? ('billing.notice.withPhone' | translate: { n: reached('sms'), total: recipients.length }) : (p.sms?.to || ('billing.notice.noPhone' | translate)) }}
++              </ng-container>
++              <ng-template #smsOff>{{ 'billing.notice.smsSoon' | translate }}</ng-template>
++            </span>
++          </label>
++        </div>
++      </fieldset>
++
++      <p *ngIf="testInbox" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ (many ? 'billing.notice.testHintMany' : 'billing.notice.testHint') | translate: { inbox: testInbox } }}</p>
++      <p *ngIf="channels.sms && p.sms as sms" class="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">{{ sms.body }}</p>
++
++      <p *ngIf="many && !p.email" class="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">{{ s.row.charge.client_name }}: {{ 'billing.notice.noEmail' | translate }}.</p>
++      <div *ngIf="p.email as mail" class="mt-4 overflow-hidden rounded-lg border border-gray-200">
++        <p class="border-b border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-900"><span class="text-gray-500">{{ 'tpl.subject' | translate }}:</span> {{ mail.subject }}</p>
++        <iframe sandbox="" class="block w-full bg-gray-100" [ngClass]="many ? 'h-[30vh]' : 'h-[45vh] max-h-[26rem]'" [title]="'billing.notice.preview' | translate" [srcdoc]="s.html"></iframe>
++      </div>
++    </ng-container>
++
++    <p *ngIf="errorKey" role="alert" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ errorKey | translate }}</p>
++    <p *ngIf="needsActivation" role="alert" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ 'billing.notice.testActivation' | translate: { inbox: testInbox } }}</p>
++    <p *ngIf="failedCount && !sending" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
++      {{ many ? ('billing.notice.someFailed' | translate: { ok: sentCount, failed: failedCount }) : ('billing.notice.rejected' | translate: { reason: s.reason }) }}
++    </p>
++
++    <div class="mt-6 flex justify-end gap-3">
++      <button *ngIf="sending && many; else closeButton" type="button" (click)="stopping = true" class="btn-secondary" [disabled]="stopping">{{ 'billing.notice.stop' | translate }}</button>
++      <ng-template #closeButton>
++        <button type="button" (click)="close()" class="btn-secondary" [disabled]="sending">{{ 'common.close' | translate }}</button>
++      </ng-template>
++      <button type="button" (click)="send()" class="btn-primary" [disabled]="sending || !queue.length">{{ sendKey | translate: { n: queue.length, i: position, total: batch } }}</button>
++    </div>
++  </div>
++</dialog>
+diff --git a/src/app/features/preparer/pages/billing/notice-dialog/notice-dialog.component.ts b/src/app/features/preparer/pages/billing/notice-dialog/notice-dialog.component.ts
+new file mode 100644
+index 0000000..d9c0392
+--- /dev/null
++++ b/src/app/features/preparer/pages/billing/notice-dialog/notice-dialog.component.ts
+@@ -0,0 +1,275 @@
++import { Component, ElementRef, EventEmitter, OnDestroy, Output, ViewChild } from '@angular/core';
++import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
++import { TranslateService } from '@ngx-translate/core';
++
++import { BillingNoticeError, BillingService } from '@core/services/billing.service';
++import { ChargeRow, NoticeChannel, NoticePreview } from '@core/models/billing.model';
++
++interface Recipient {
++  row: ChargeRow;
++  requestId: string;
++  preview: NoticePreview | null;
++  html: SafeHtml | null;
++  delivered: Set<NoticeChannel>;
++  progress: 'ready' | 'sending' | 'sent' | 'failed';
++  reason: string;
++}
++
++export interface NoticeOutcome {
++  notified: string[];
++  sentTo: string[];
++  test: boolean;
++  unlogged: boolean;
++}
++
++const CHANNELS: NoticeChannel[] = ['email', 'sms'];
++const CHARGE_ERRORS = ['charge_not_found', 'charge_closed', 'channel_unavailable'];
++const SENDER_ERRORS = ['unreachable', 'unauthorized', 'forbidden'];
++
++/**
++ * Envío de avisos de cobro, para uno o para varios cobros a la vez.
++ *
++ * Autor: Miguel Eduardo Cabrera Girón
++ * Fecha: 2026-12-25
++ *
++ * Ningún aviso sale solo: siempre pasa por aquí, con la vista previa que arma la
++ * misma Edge Function que lo envía. Con varios, la lista deja ver el de cada
++ * cliente y los avisos salen uno por uno, para no pasar el límite por segundo
++ * del proveedor de correo y poder detenerse a la mitad.
++ *
++ * Si uno falla se sigue con los demás y al final se puede reintentar sólo los
++ * que faltan; cada intento repite su request_id, así que a nadie le llega dos
++ * veces. Los fallos que afectarían a todos (sin sesión, función sin desplegar,
++ * prueba sin activar) detienen el envío en el primero.
++ */
++@Component({
++  selector: 'app-notice-dialog',
++  templateUrl: './notice-dialog.component.html'
++})
++export class NoticeDialogComponent implements OnDestroy {
++  @Output() readonly finished = new EventEmitter<NoticeOutcome>();
++
++  @ViewChild('host', { static: true })
++  private readonly host!: ElementRef<HTMLDialogElement>;
++  @ViewChild('list')
++  private readonly list?: ElementRef<HTMLElement>;
++
++  recipients: Recipient[] = [];
++  shown: Recipient | null = null;
++  channels: Record<NoticeChannel, boolean> = { email: false, sms: false };
++  testInbox: string | null = null;
++
++  sending = false;
++  stopping = false;
++  position = 0;
++  batch = 0;
++  errorKey = '';
++  needsActivation = false;
++
++  private available: Record<NoticeChannel, boolean> | null = null;
++  private outcome: NoticeOutcome | null = null;
++
++  constructor(
++    private readonly billing: BillingService,
++    private readonly translate: TranslateService,
++    private readonly sanitizer: DomSanitizer
++  ) {}
++
++  ngOnDestroy(): void {
++    this.stopping = true;
++  }
++
++  open(rows: ChargeRow[]): void {
++    this.recipients = rows.map((row) => ({
++      row,
++      requestId: '',
++      preview: null,
++      html: null,
++      delivered: new Set(),
++      progress: 'ready',
++      reason: ''
++    }));
++    this.channels = { email: false, sms: false };
++    this.available = null;
++    this.outcome = null;
++    this.errorKey = '';
++    this.needsActivation = false;
++    this.host.nativeElement.showModal();
++    void this.show(this.recipients[0]);
++  }
++
++  async show(recipient: Recipient): Promise<void> {
++    this.shown = recipient;
++    this.errorKey = '';
++    if (recipient.preview) {
++      return;
++    }
++    try {
++      const preview = await this.billing.previewNotice(recipient.row.charge.id);
++      recipient.preview = preview;
++      recipient.requestId ||= preview.request_id;
++      recipient.html = preview.email && this.sanitizer.bypassSecurityTrustHtml(preview.email.html);
++      if (!this.available) {
++        this.available = preview.available;
++        this.testInbox = preview.test_inbox;
++        this.channels.email = this.canUse('email');
++      }
++    } catch (e) {
++      if (this.shown === recipient) {
++        this.errorKey = this.keyFor(e);
++      }
++    }
++  }
++
++  get many(): boolean {
++    return this.recipients.length > 1;
++  }
++
++  get total(): number {
++    return this.recipients.reduce((sum, r) => sum + r.row.charge.amount, 0);
++  }
++
++  get sentCount(): number {
++    return this.recipients.filter((r) => r.progress === 'sent').length;
++  }
++
++  get failedCount(): number {
++    return this.recipients.filter((r) => r.progress === 'failed').length;
++  }
++
++  /** Avisos que faltan por salir con los canales elegidos. */
++  get queue(): Recipient[] {
++    return this.recipients.filter((r) => this.missing(r).length > 0);
++  }
++
++  get sendKey(): string {
++    if (this.sending) {
++      return this.many ? 'billing.notice.progress' : 'billing.notice.sending';
++    }
++    if (!this.many) {
++      return 'billing.notify';
++    }
++    return this.outcome ? 'billing.notice.sendMissing' : 'billing.notice.sendMany';
++  }
++
++  reached(channel: NoticeChannel): number {
++    return this.recipients.filter((r) => this.reaches(r, channel)).length;
++  }
++
++  isOn(channel: NoticeChannel): boolean {
++    return !!this.available?.[channel];
++  }
++
++  canUse(channel: NoticeChannel): boolean {
++    return this.isOn(channel) && this.reached(channel) > 0;
++  }
++
++  private reaches({ row, preview }: Recipient, channel: NoticeChannel): boolean {
++    if (preview) {
++      return !!preview[channel];
++    }
++    return !!(channel === 'email' ? row.charge.client_email : row.charge.client_phone);
++  }
++
++  private missing(recipient: Recipient): NoticeChannel[] {
++    return CHANNELS.filter(
++      (c) => this.channels[c] && this.reaches(recipient, c) && !recipient.delivered.has(c)
++    );
++  }
++
++  async send(): Promise<void> {
++    const queue = this.queue;
++    if (this.sending || !queue.length) {
++      return;
++    }
++    const outcome = (this.outcome ??= {
++      notified: [],
++      sentTo: [],
++      test: !!this.testInbox,
++      unlogged: false
++    });
++    this.sending = true;
++    this.stopping = false;
++    this.errorKey = '';
++    this.needsActivation = false;
++    this.batch = queue.length;
++    for (const [i, recipient] of queue.entries()) {
++      this.position = i + 1;
++      await this.deliver(recipient, outcome);
++      if (this.stopping || this.errorKey || this.needsActivation) {
++        break;
++      }
++    }
++    this.sending = false;
++    if (!this.queue.length) {
++      this.close();
++    } else if (this.failedCount) {
++      this.recipients.sort((a, b) => Number(b.progress === 'failed') - Number(a.progress === 'failed'));
++      this.list?.nativeElement.scrollTo({ top: 0 });
++    }
++  }
++
++  private async deliver(recipient: Recipient, outcome: NoticeOutcome): Promise<void> {
++    const { charge } = recipient.row;
++    recipient.progress = 'sending';
++    recipient.reason = '';
++    recipient.requestId ||= crypto.randomUUID();
++    try {
++      const results = await this.billing.sendNotice(
++        charge.id,
++        this.missing(recipient),
++        recipient.requestId
++      );
++      const rejected = results.filter((r) => r.status === 'failed');
++      for (const result of results) {
++        if (result.status === 'sent') {
++          recipient.delivered.add(result.channel);
++          outcome.sentTo.push(result.recipient);
++        }
++        outcome.unlogged ||= !result.logged;
++      }
++      if (!rejected.length) {
++        recipient.progress = 'sent';
++        outcome.notified.push(charge.id);
++      } else if (rejected.some((r) => r.error === 'test_activation')) {
++        recipient.progress = 'ready';
++        this.needsActivation = true;
++      } else {
++        recipient.progress = 'failed';
++        recipient.reason = rejected.map((r) => r.error).join(' · ');
++      }
++    } catch (e) {
++      const code = e instanceof BillingNoticeError ? e.code : '';
++      if (SENDER_ERRORS.includes(code)) {
++        recipient.progress = 'ready';
++        this.errorKey = this.keyFor(e);
++      } else {
++        recipient.progress = 'failed';
++        recipient.reason = this.translate.instant(this.keyFor(e));
++      }
++    }
++  }
++
++  close(): void {
++    this.host.nativeElement.close();
++  }
++
++  onCancel(event: Event): void {
++    if (this.sending) {
++      event.preventDefault();
++    }
++  }
++
++  onClosed(): void {
++    this.recipients = [];
++    this.shown = null;
++    if (this.outcome) {
++      this.finished.emit(this.outcome);
++    }
++  }
++
++  private keyFor(e: unknown): string {
++    const code = e instanceof BillingNoticeError ? e.code : '';
++    return `billing.err.${[...CHARGE_ERRORS, ...SENDER_ERRORS].includes(code) ? code : 'generic'}`;
++  }
++}
+diff --git a/src/app/features/preparer/pages/client-detail/client-detail.component.html b/src/app/features/preparer/pages/client-detail/client-detail.component.html
+index 366b983..3b40949 100644
+--- a/src/app/features/preparer/pages/client-detail/client-detail.component.html
++++ b/src/app/features/preparer/pages/client-detail/client-detail.component.html
+@@ -67,6 +67,9 @@
+       </div>
+     </div>
+ 
++    <!-- Cobros de este cliente -->
++    <app-preparer-billing [client]="profile"></app-preparer-billing>
++
+     <!-- Upload completed document -->
+     <div class="card mb-6 border-brand-200">
+       <h2 class="text-base font-semibold text-gray-900">{{ 'preparer.uploadTitle' | translate }}</h2>
+diff --git a/src/app/features/preparer/preparer.module.ts b/src/app/features/preparer/preparer.module.ts
+index 7eec6c1..2a7b8c9 100644
+--- a/src/app/features/preparer/preparer.module.ts
++++ b/src/app/features/preparer/preparer.module.ts
+@@ -7,6 +7,8 @@ import { ClientDetailComponent } from './pages/client-detail/client-detail.compo
+ import { LeadsComponent } from './pages/leads/leads.component';
+ import { ContactsComponent } from './pages/contacts/contacts.component';
+ import { BillingComponent } from './pages/billing/billing.component';
++import { ChargeFormComponent } from './pages/billing/charge-form/charge-form.component';
++import { NoticeDialogComponent } from './pages/billing/notice-dialog/notice-dialog.component';
+ import { TemplatesComponent } from './pages/templates/templates.component';
+ import { FormBuilderComponent } from './pages/form-builder/form-builder.component';
+ import { SettingsComponent } from './pages/settings/settings.component';
+@@ -22,6 +24,8 @@ import { ChatKbComponent } from './pages/chat-kb/chat-kb.component';
+     LeadsComponent,
+     ContactsComponent,
+     BillingComponent,
++    ChargeFormComponent,
++    NoticeDialogComponent,
+     TemplatesComponent,
+     FormBuilderComponent,
+     SettingsComponent,
+diff --git a/src/assets/i18n/en.json b/src/assets/i18n/en.json
+index 1eb4577..dc27ce0 100644
+--- a/src/assets/i18n/en.json
++++ b/src/assets/i18n/en.json
+@@ -853,8 +853,21 @@
+     "markPaid": "Mark as paid",
+     "notify": "Send notice",
+     "saveAndNotify": "Save and send notice",
++    "oneClient": "One client",
++    "severalClients": "Several clients",
++    "createMany": "Create {{n}} charges",
++    "createManyAndNotify": "Create {{n}} and send notice",
++    "select": "Select the charge for {{name}}",
++    "selectAll": "Select all",
++    "selected": "Selected: {{n}}",
++    "clearSelection": "Clear selection",
++    "notifyMany": "Send notices ({{n}})",
++    "voidMany": "Void",
++    "voidConfirm": "Void the selected charges ({{n}})? You can reopen them later with the “Void” filter.",
++    "noEmail": "no email",
+     "search": "Search by client, email or description",
+     "empty": "There are no charges in this list.",
++    "emptyClient": "This client has no charges.",
+     "closedCapped": "Only the latest {{n}} paid or void charges are shown.",
+     "total": {
+       "open": "Outstanding",
+@@ -863,6 +876,7 @@
+     },
+     "filter": {
+       "open": "Outstanding",
++      "unnotified": "Not notified",
+       "overdue": "Past due",
+       "paid": "Paid",
+       "void": "Void",
+@@ -871,20 +885,28 @@
+     "field": {
+       "client": "Client",
+       "clientHint": "Type to search your clients and contacts, or enter a new name.",
++      "clients": "Clients",
++      "clientsSearch": "Search by name, email or phone",
++      "clientsHint": "The same charge is created for each one. You can edit them separately afterwards.",
+       "concept": "Description",
+       "conceptExample": "2025 tax return",
+       "amount": "Amount (USD)",
+       "dueDate": "Due date",
++      "paid": "Already paid.",
++      "paidHint": "It is saved as paid and no notice is sent.",
++      "paidOn": "Payment date",
+       "lang": "Notice language",
+       "note": "Message to the client",
+       "noteHint": "Optional. Shown in the email: ways to pay, what to bring, etc."
+     },
+     "need": {
++      "clients": "Choose at least one client.",
+       "client_name": "Enter the client's name.",
+       "contact": "Enter a valid email or, if there is none, a phone number.",
+       "concept": "Enter what the charge is for.",
+       "amount": "Enter an amount greater than zero.",
+-      "due_date": "Choose the due date."
++      "due_date": "Choose the due date.",
++      "paid_on": "Choose the day they paid, today or earlier."
+     },
+     "state": {
+       "upcoming": "Due in {{n}} days",
+@@ -899,27 +921,47 @@
+       "email": "Email",
+       "sms": "Text message"
+     },
++    "saved": {
++      "pending": "Charge saved.",
++      "pendingMany": "{{n}} charges created. They are selected in the list in case you want to notify them now.",
++      "paid": "Recorded as paid.",
++      "paidMany": "{{n}} charges recorded as paid."
++    },
+     "neverSent": "Not notified",
+     "lastSent": "Notified {{at}}",
+     "lastTest": "Test sent {{at}}",
+     "lastFailed": "Sending failed {{at}}",
+     "sentTo": "Notice sent to {{to}}.",
+     "testSentTo": "Test sent to {{to}}. The client did not receive anything.",
++    "sentMany": "{{n}} notices sent.",
++    "testSentMany": "{{n}} test notices sent to {{to}}. The clients did not receive anything.",
+     "unlogged": "It could not be written to the log, so the list will not show it.",
+     "notice": {
+       "title": "Send payment notice",
++      "titleMany": "Send {{n}} payment notices",
++      "pickPreview": "choose a client to see their notice",
+       "preparing": "Preparing the notice...",
+       "already": "Last notice sent: {{at}}",
+       "via": "Send by",
+       "noEmail": "this charge has no email",
+       "noPhone": "this charge has no valid phone number",
++      "withEmail": "{{n}} of {{total}} have an email",
++      "withPhone": "{{n}} of {{total}} have a phone number",
+       "smsSoon": "coming soon",
+       "test": "test",
+       "testHint": "Test mode: there is no email provider yet, so the notice goes to {{inbox}} and not to the client. It arrives as plain text, without the design shown in the preview.",
++      "testHintMany": "Test mode: there is no email provider yet, so every notice goes to {{inbox}} and none to the clients.",
+       "testActivation": "Tests need to be activated, the first time only: FormSubmit sent an email to {{inbox}}. Click “Activate Form” in that email and send the notice again.",
+       "preview": "Email preview",
+       "sending": "Sending...",
+-      "rejected": "Could not send: {{reason}}"
++      "progress": "Sending {{i}} of {{total}}...",
++      "sent": "Sent",
++      "failed": "Not sent",
++      "sendMany": "Send notices ({{n}})",
++      "sendMissing": "Send the remaining ones ({{n}})",
++      "stop": "Stop",
++      "rejected": "Could not send: {{reason}}",
++      "someFailed": "Sent: {{ok}}. With errors: {{failed}}. The reason is next to each client."
+     },
+     "err": {
+       "unreachable": "Could not reach the send-billing-notice function. If it is not deployed yet, the steps are in supabase/README.md.",
+@@ -930,7 +972,7 @@
+       "channel_unavailable": "That channel is not set up for this charge yet.",
+       "generic": "Something failed while preparing or sending the notice. Please try again."
+     },
+-    "migrationMissing": "The billing tables do not exist yet: run supabase/migration-billing.sql in the Supabase SQL Editor and refresh the page."
++    "migrationMissing": "The billing tables are missing or out of date: run supabase/migration-billing.sql in the Supabase SQL Editor and refresh the page."
+   },
+   "ext": {
+     "title": "Received forms (external)",
+diff --git a/src/assets/i18n/es.json b/src/assets/i18n/es.json
+index dbfadaa..5fb4840 100644
+--- a/src/assets/i18n/es.json
++++ b/src/assets/i18n/es.json
+@@ -853,8 +853,21 @@
+     "markPaid": "Marcar pagado",
+     "notify": "Enviar aviso",
+     "saveAndNotify": "Guardar y enviar aviso",
++    "oneClient": "Un cliente",
++    "severalClients": "Varios clientes",
++    "createMany": "Crear {{n}} cobros",
++    "createManyAndNotify": "Crear {{n}} y enviar aviso",
++    "select": "Seleccionar el cobro de {{name}}",
++    "selectAll": "Seleccionar todos",
++    "selected": "Seleccionados: {{n}}",
++    "clearSelection": "Quitar selección",
++    "notifyMany": "Enviar avisos ({{n}})",
++    "voidMany": "Anular",
++    "voidConfirm": "¿Anular los cobros seleccionados ({{n}})? Después puede reabrirlos con el filtro «Anulados».",
++    "noEmail": "sin correo",
+     "search": "Buscar por cliente, correo o concepto",
+     "empty": "No hay cobros en esta lista.",
++    "emptyClient": "Este cliente no tiene cobros.",
+     "closedCapped": "Se muestran sólo los últimos {{n}} cobros pagados o anulados.",
+     "total": {
+       "open": "Por cobrar",
+@@ -863,6 +876,7 @@
+     },
+     "filter": {
+       "open": "Por cobrar",
++      "unnotified": "Sin avisar",
+       "overdue": "Vencidos",
+       "paid": "Pagados",
+       "void": "Anulados",
+@@ -871,20 +885,28 @@
+     "field": {
+       "client": "Cliente",
+       "clientHint": "Escriba para buscar entre sus clientes y contactos, o anote un nombre nuevo.",
++      "clients": "Clientes",
++      "clientsSearch": "Buscar por nombre, correo o teléfono",
++      "clientsHint": "Se crea el mismo cobro para cada uno. Después puede editarlos por separado.",
+       "concept": "Concepto",
+       "conceptExample": "Declaración de impuestos 2025",
+       "amount": "Monto (USD)",
+       "dueDate": "Fecha límite",
++      "paid": "Ya está pagado.",
++      "paidHint": "Se guarda como pagado y no se envía ningún aviso.",
++      "paidOn": "Fecha de pago",
+       "lang": "Idioma del aviso",
+       "note": "Mensaje para el cliente",
+       "noteHint": "Opcional. Sale dentro del correo: formas de pago, qué traer, etc."
+     },
+     "need": {
++      "clients": "Elija al menos un cliente.",
+       "client_name": "Escriba el nombre del cliente.",
+       "contact": "Escriba un correo válido o, si no tiene, un teléfono.",
+       "concept": "Escriba qué se está cobrando.",
+       "amount": "Escriba un monto mayor que cero.",
+-      "due_date": "Elija la fecha límite."
++      "due_date": "Elija la fecha límite.",
++      "paid_on": "Elija el día en que pagó, hoy o antes."
+     },
+     "state": {
+       "upcoming": "Vence en {{n}} días",
+@@ -899,27 +921,47 @@
+       "email": "Correo",
+       "sms": "Mensaje de texto"
+     },
++    "saved": {
++      "pending": "Cobro guardado.",
++      "pendingMany": "Se crearon {{n}} cobros. Quedan seleccionados en la lista por si quiere avisarles ahora.",
++      "paid": "Quedó registrado como pagado.",
++      "paidMany": "Quedaron registrados {{n}} cobros como pagados."
++    },
+     "neverSent": "Sin avisar",
+     "lastSent": "Avisado el {{at}}",
+     "lastTest": "Prueba enviada el {{at}}",
+     "lastFailed": "Falló el envío del {{at}}",
+     "sentTo": "Aviso enviado a {{to}}.",
+     "testSentTo": "Prueba enviada a {{to}}. Al cliente no le llegó nada.",
++    "sentMany": "Se enviaron {{n}} avisos.",
++    "testSentMany": "Se enviaron {{n}} avisos de prueba a {{to}}. A los clientes no les llegó nada.",
+     "unlogged": "No se pudo anotar en la bitácora, así que la lista no lo va a mostrar.",
+     "notice": {
+       "title": "Enviar aviso de cobro",
++      "titleMany": "Enviar {{n}} avisos de cobro",
++      "pickPreview": "toque un cliente para ver su aviso",
+       "preparing": "Preparando el aviso...",
+       "already": "Último aviso enviado: {{at}}",
+       "via": "Enviar por",
+       "noEmail": "este cobro no tiene correo",
+       "noPhone": "este cobro no tiene un teléfono válido",
++      "withEmail": "{{n}} de {{total}} tienen correo",
++      "withPhone": "{{n}} de {{total}} tienen teléfono",
+       "smsSoon": "próximamente",
+       "test": "prueba",
+       "testHint": "Modo de prueba: todavía no hay proveedor de correo, así que el aviso le llega a {{inbox}} y no al cliente. Llega como texto simple, sin el diseño de la vista previa.",
++      "testHintMany": "Modo de prueba: todavía no hay proveedor de correo, así que todos los avisos le llegan a {{inbox}} y ninguno a los clientes.",
+       "testActivation": "Falta activar las pruebas, sólo la primera vez: FormSubmit le mandó un correo a {{inbox}}. Toque «Activate Form» en ese correo y vuelva a enviar el aviso.",
+       "preview": "Vista previa del correo",
+       "sending": "Enviando...",
+-      "rejected": "No se pudo enviar: {{reason}}"
++      "progress": "Enviando {{i}} de {{total}}...",
++      "sent": "Enviado",
++      "failed": "No salió",
++      "sendMany": "Enviar avisos ({{n}})",
++      "sendMissing": "Enviar los que faltan ({{n}})",
++      "stop": "Detener",
++      "rejected": "No se pudo enviar: {{reason}}",
++      "someFailed": "Enviados: {{ok}}. Con error: {{failed}}. El motivo está junto a cada cliente."
+     },
+     "err": {
+       "unreachable": "No se pudo contactar la función send-billing-notice. Si todavía no está desplegada, los pasos están en supabase/README.md.",
+@@ -930,7 +972,7 @@
+       "channel_unavailable": "Ese canal todavía no está configurado para este cobro.",
+       "generic": "Algo falló al preparar o enviar el aviso. Intente otra vez."
+     },
+-    "migrationMissing": "Falta crear las tablas de cobros: corra supabase/migration-billing.sql en el SQL Editor de Supabase y actualice la página."
++    "migrationMissing": "Las tablas de cobros no existen o están desactualizadas: corra supabase/migration-billing.sql en el SQL Editor de Supabase y actualice la página."
+   },
+   "ext": {
+     "title": "Formularios recibidos (externos)",
+diff --git a/supabase/README.md b/supabase/README.md
+index 6e6f91f..8cc19b7 100644
+--- a/supabase/README.md
++++ b/supabase/README.md
+@@ -49,7 +49,8 @@ supabase functions deploy send-tax-email --no-verify-jwt
+ 
+ ## 5. Payment notices (`send-billing-notice`)
+ 
+-Sends the notices from **CRM → Cobros** (`/preparer/billing`). Run
++Sends the notices from **CRM → Cobros** (`/preparer/billing`) and from each
++client's file (`/preparer/clients/:id`). Run
+ [`migration-billing.sql`](./migration-billing.sql) first, then deploy it:
+ 
+ ```bash
+@@ -72,6 +73,9 @@ supabase secrets set MAIL_FROM="Your Business Name <notices@yourdomain.com>" --p
+ - `MAIL_FROM` must use a domain verified in Resend. Without it the function
+   falls back to `onboarding@resend.dev`, which only delivers to the email
+   address that owns the Resend account.
++- Sending to several clients calls the function once per client, one after the
++  other. Resend's free plan allows 100 emails per day: past that the rest fail
++  with the reason, and the CRM can retry only those the next day.
+ - Without the CLI: Dashboard → Edge Functions → **Deploy a new function** →
+   **Via Editor**, name it `send-billing-notice`, paste
+   [`functions/send-billing-notice/index.ts`](./functions/send-billing-notice/index.ts)
+diff --git a/supabase/migration-billing.sql b/supabase/migration-billing.sql
+index e51dbe4..f2c983a 100644
+--- a/supabase/migration-billing.sql
++++ b/supabase/migration-billing.sql
+@@ -10,8 +10,11 @@
+ --
+ --   billing_charges → lo que el despacho le cobra a cada cliente. Guarda una
+ --                     copia del nombre, correo y teléfono, así que sirve para
+---                     clientes con cuenta y sin cuenta. Un cobro no se borra:
+---                     se anula (status = 'void').
++--                     clientes con cuenta y sin cuenta. client_id es el perfil
++--                     del cliente, si tiene cuenta: con él sus cobros salen en
++--                     su expediente. Al correr el script, los cobros que no lo
++--                     tienen se enlazan por correo. Un cobro no se borra: se
++--                     anula (status = 'void').
+ --   billing_notices → bitácora de avisos enviados por correo o SMS.
+ --
+ -- Permisos: sólo el personal (is_staff) ve y edita los cobros. La bitácora es
+@@ -21,6 +24,7 @@
+ 
+ create table if not exists public.billing_charges (
+   id            uuid primary key default gen_random_uuid(),
++  client_id     uuid references public.profiles(id) on delete set null,
+   client_name   text not null check (length(trim(client_name)) > 0),
+   client_email  text,
+   client_phone  text,
+@@ -38,7 +42,18 @@ create table if not exists public.billing_charges (
+   constraint billing_charges_paid_at check ((status = 'paid') = (paid_at is not null))
+ );
+ 
++alter table public.billing_charges
++  add column if not exists client_id uuid references public.profiles(id) on delete set null;
++
+ create index if not exists idx_billing_charges_due on public.billing_charges(status, due_date);
++create index if not exists idx_billing_charges_client on public.billing_charges(client_id);
++
++update public.billing_charges c
++   set client_id = p.id
++  from public.profiles p
++ where c.client_id is null
++   and p.role = 'client'
++   and lower(p.email) = lower(c.client_email);
+ 
+ drop trigger if exists trg_billing_charges_updated on public.billing_charges;
+ create trigger trg_billing_charges_updated before update on public.billing_charges

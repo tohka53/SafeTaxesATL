@@ -47,7 +47,44 @@ supabase secrets set BRAND_NAME="Your Business Name"
 supabase functions deploy send-tax-email --no-verify-jwt
 ```
 
-## 5. Security reminder
+## 5. Payment notices (`send-billing-notice`)
+
+Sends the notices from **CRM → Cobros** (`/preparer/billing`) and from each
+client's file (`/preparer/clients/:id`). Run
+[`migration-billing.sql`](./migration-billing.sql) first, then deploy it:
+
+```bash
+supabase functions deploy send-billing-notice --project-ref ncjicryfnutglupcgpqt
+```
+
+That alone gives you **test mode**: while `RESEND_API_KEY` is missing or is not
+an `re_...` key, notices go out through FormSubmit — the same service the public
+forms use — to the staff member who sends them, never to the client. The first
+time, FormSubmit emails that person an *Activate Form* link.
+
+To send to clients for real, set the Resend secrets:
+
+```bash
+supabase secrets set RESEND_API_KEY=re_xxxxx --project-ref ncjicryfnutglupcgpqt
+supabase secrets set MAIL_FROM="Your Business Name <notices@yourdomain.com>" --project-ref ncjicryfnutglupcgpqt
+```
+
+- Do **not** add `--no-verify-jwt`: only signed-in staff may call it.
+- `MAIL_FROM` must use a domain verified in Resend. Without it the function
+  falls back to `onboarding@resend.dev`, which only delivers to the email
+  address that owns the Resend account.
+- Sending to several clients calls the function once per client, one after the
+  other. Resend's free plan allows 100 emails per day: past that the rest fail
+  with the reason, and the CRM can retry only those the next day.
+- Without the CLI: Dashboard → Edge Functions → **Deploy a new function** →
+  **Via Editor**, name it `send-billing-notice`, paste
+  [`functions/send-billing-notice/index.ts`](./functions/send-billing-notice/index.ts)
+  and add the two secrets under Edge Functions → Secrets.
+- Text messages are built but off. The option turns on by itself in the CRM once
+  `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` are set. The number
+  has to be registered for A2P 10DLC first, or US carriers block the messages.
+
+## 6. Security reminder
 
 `profiles`, `tax_forms` and `leads` hold SSN and US bank details. RLS limits who
 can read them, but for production add column encryption (Supabase Vault /

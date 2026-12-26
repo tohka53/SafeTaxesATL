@@ -112,41 +112,31 @@
     <div formArrayName="dependents" class="space-y-3">
       <div *ngFor="let d of dependents.controls; let i = index" [formGroupName]="i" class="rounded-lg border border-gray-200 p-3">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div class="sm:col-span-4"><label class="label">{{ 'pf.depName' | translate }}</label><input class="input" type="text" formControlName="name" /></div>
-          <div class="sm:col-span-3"><label class="label">{{ 'pf.depDob' | translate }}</label><input class="input" type="date" formControlName="dob" /></div>
+          <div class="sm:col-span-4">
+            <label class="label">{{ 'pf.depName' | translate }} <span *ngIf="depStarted(d)" class="text-red-600">*</span></label>
+            <input class="input" type="text" formControlName="name" />
+            <p *ngIf="errorKey('dependents.' + i + '.name') as k" class="field-error">{{ k | translate }}</p>
+          </div>
           <div class="sm:col-span-3">
-            <label class="label">{{ 'pf.depSsn' | translate }} <span *ngIf="d.get('name')?.value" class="text-red-600">*</span></label>
+            <label class="label">{{ 'pf.depDob' | translate }} <span *ngIf="depStarted(d)" class="text-red-600">*</span></label>
+            <input class="input" type="date" formControlName="dob" />
+            <p *ngIf="errorKey('dependents.' + i + '.dob') as k" class="field-error">{{ k | translate }}</p>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="label">{{ 'pf.depSsn' | translate }} <span *ngIf="depStarted(d)" class="text-red-600">*</span></label>
             <input class="input" type="text" formControlName="ssn" placeholder="XXX-XX-XXXX" autocomplete="off" />
             <p *ngIf="errorKey('dependents.' + i + '.ssn') as k" class="field-error">{{ k | translate }}</p>
           </div>
           <div class="sm:col-span-2"><label class="label">{{ 'pf.depMonths' | translate }}</label><input class="input" type="number" min="0" max="12" formControlName="months" /></div>
           <div class="sm:col-span-10"><label class="label">{{ 'pf.depRel' | translate }}</label><input class="input" type="text" formControlName="rel" /></div>
-          <div class="flex items-end sm:col-span-2">
+          <div *ngIf="!locked" class="flex items-end sm:col-span-2">
             <button type="button" (click)="removeDependent(i)" class="btn-secondary w-full !py-2 text-xs">{{ 'pf.remove' | translate }}</button>
           </div>
         </div>
 
-        <!-- Documentos del dependiente: obligatorios en cuanto se escribe un nombre -->
-        <div *ngIf="d.get('name')?.value" class="mt-3 border-t border-gray-100 pt-3">
-          <p class="mb-2 text-xs font-semibold text-gray-700">{{ 'doc.depSectionTitle' | translate: { name: d.get('name')?.value } }}</p>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <app-file-upload
-              [label]="'doc.depId' | translate" [hint]="'doc.depIdHint' | translate" [required]="true"
-              subject="dependent" kind="id_photo" [subjectIndex]="i" [subjectName]="d.get('name')?.value"
-              [taxYear]="taxYear" [disabled]="locked || !canUpload"
-              [existing]="existing('dependent', 'id_photo', i)"
-              (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
-            <app-file-upload
-              [label]="'doc.depSsn' | translate" [hint]="'doc.ssnHint' | translate" [required]="true"
-              subject="dependent" kind="ssn_photo" [subjectIndex]="i" [subjectName]="d.get('name')?.value"
-              [taxYear]="taxYear" [disabled]="locked || !canUpload"
-              [existing]="existing('dependent', 'ssn_photo', i)"
-              (uploaded)="onUploaded($event)" (removed)="onRemoved($event)"></app-file-upload>
-          </div>
-        </div>
       </div>
     </div>
-    <button type="button" (click)="addDependent()" class="btn-secondary mt-3 text-xs">+ {{ 'pf.addDependent' | translate }}</button>
+    <button *ngIf="!locked" type="button" (click)="addDependent()" class="btn-secondary mt-3 text-xs">+ {{ 'pf.addDependent' | translate }}</button>
   </div>
 
   <!-- 4 continued -->

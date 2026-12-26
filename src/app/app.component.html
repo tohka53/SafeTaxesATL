@@ -1,10 +1,15 @@
-<app-navbar *ngIf="!isApp"></app-navbar>
+<app-navbar *ngIf="chrome === 'public'"></app-navbar>
 
 <main class="flex-1">
+  <p *ngIf="chrome === 'loading'" class="boot-message pt-24 text-center text-sm text-gray-500">
+    {{ 'common.loading' | translate }}
+  </p>
   <router-outlet></router-outlet>
 </main>
 
-<app-footer *ngIf="!isApp"></app-footer>
+<app-footer *ngIf="chrome === 'public' && !auth.isAuthenticated"></app-footer>
 
 <!-- Burbuja de chat: acompaña tanto al sitio público como al portal. -->
-<app-chat-widget></app-chat-widget>
+<!-- Una burbuja por cuenta: al entrar o salir empieza de cero, para no dejar a la
+     vista la conversación de quien usó antes el mismo navegador. -->
+<app-chat-widget *ngFor="let account of [auth.userId]"></app-chat-widget>

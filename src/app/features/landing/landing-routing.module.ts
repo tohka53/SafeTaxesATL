@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
+import { publicSiteGuard } from '@core/guards/guest.guard';
 import { HomeComponent } from './pages/home/home.component';
 import { AboutComponent } from './pages/about/about.component';
 import { ServicesComponent } from './pages/services/services.component';
@@ -11,12 +12,12 @@ import { PublicFormComponent } from './pages/public-form/public-form.component';
 import { LEGACY_FORM_ROUTES } from './legacy-form-routes';
 
 const routes: Routes = [
-  { path: '', component: HomeComponent },
-  { path: 'about', component: AboutComponent },
-  { path: 'services', component: ServicesComponent },
+  { path: '', component: HomeComponent, canActivate: [publicSiteGuard] },
+  { path: 'about', component: AboutComponent, canActivate: [publicSiteGuard] },
+  { path: 'services', component: ServicesComponent, canActivate: [publicSiteGuard] },
   { path: 'privacy', component: PrivacyComponent },
-  { path: 'contact', component: ContactComponent },
-  { path: 'formulario', component: IntakeComponent },
+  { path: 'contact', component: ContactComponent, canActivate: [publicSiteGuard] },
+  { path: 'formulario', component: IntakeComponent, canActivate: [publicSiteGuard] },
   { path: 'formulario/:type', component: PublicFormComponent },
   // Alias en inglés — el sitio de marketing del cliente usa /forms.
   { path: 'forms', redirectTo: 'formulario', pathMatch: 'full' },

@@ -1,0 +1,118 @@
+<section [ngClass]="owner ? 'mb-6' : 'mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8'">
+  <header class="flex flex-wrap justify-between gap-3" [ngClass]="owner ? 'mb-3 items-center' : 'mb-6 items-start'">
+    <div *ngIf="!owner; else sectionTitle">
+      <h1 class="text-2xl font-extrabold text-gray-900">{{ 'billing.title' | translate }}</h1>
+      <p class="mt-1 text-gray-600">{{ 'billing.subtitle' | translate }}</p>
+    </div>
+    <ng-template #sectionTitle>
+      <h2 class="text-base font-semibold text-gray-900">
+        {{ 'billing.title' | translate }}
+        <span *ngIf="totals.openCount" class="font-normal text-gray-500">· {{ 'billing.total.open' | translate }}: {{ totals.open | currency: 'USD' }}</span>
+      </h2>
+    </ng-template>
+    <button type="button" (click)="openForm()" class="btn-primary" [disabled]="!!form">+ {{ 'billing.new' | translate }}</button>
+  </header>
+
+  <div *ngIf="error" role="alert" class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</div>
+  <div *ngIf="saved as s" role="status" class="mb-6 rounded-lg border border-accent-300 bg-accent-50 p-4 text-sm text-accent-800">{{ s.key | translate: { n: s.n } }}</div>
+  <div *ngIf="sent as s" role="status" class="mb-6 rounded-lg border border-accent-300 bg-accent-50 p-4 text-sm text-accent-800">
+    <ng-container *ngIf="s.notified.length > 1; else sentToOne">{{ (s.test ? 'billing.testSentMany' : 'billing.sentMany') | translate: { n: s.notified.length, to: s.sentTo[0] } }}</ng-container>
+    <ng-template #sentToOne>{{ (s.test ? 'billing.testSentTo' : 'billing.sentTo') | translate: { to: s.sentTo.join(', ') } }}</ng-template>
+    <ng-container *ngIf="s.unlogged">{{ 'billing.unlogged' | translate }}</ng-container>
+  </div>
+
+  <dl *ngIf="!owner" class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div class="card !p-4">
+      <dt class="text-sm text-gray-500">{{ 'billing.total.open' | translate }} ({{ totals.openCount }})</dt>
+      <dd class="mt-1 text-xl font-extrabold sm:text-2xl text-gray-900">{{ totals.open | currency: 'USD' }}</dd>
+    </div>
+    <div class="card !p-4">
+      <dt class="text-sm text-gray-500">{{ 'billing.total.overdue' | translate }} ({{ totals.overdueCount }})</dt>
+      <dd class="mt-1 text-xl font-extrabold sm:text-2xl" [ngClass]="totals.overdueCount ? 'text-red-600' : 'text-gray-900'">{{ totals.overdue | currency: 'USD' }}</dd>
+    </div>
+    <div class="card col-span-2 !p-4 sm:col-span-1">
+      <dt class="text-sm text-gray-500">{{ 'billing.total.unnotified' | translate }}</dt>
+      <dd class="mt-1 text-xl font-extrabold sm:text-2xl text-gray-900">{{ totals.unnotified }}</dd>
+    </div>
+  </dl>
+
+  <app-charge-form *ngIf="form as f" [charge]="f.charge" [client]="owner" [directory]="directory"
+                   (saved)="onSaved($event)" (voided)="setStatus([$event.id], 'void')" (cancelled)="form = null"></app-charge-form>
+
+  <ng-container *ngIf="!owner">
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row">
+      <input class="input flex-1" type="search" name="q" [(ngModel)]="q" (ngModelChange)="applyFilter()"
+             [placeholder]="'billing.search' | translate" [attr.aria-label]="'billing.search' | translate" />
+      <select class="input sm:!w-52" name="filter" [(ngModel)]="filter" (ngModelChange)="applyFilter()" [attr.aria-label]="'common.status' | translate">
+        <option *ngFor="let f of filters" [value]="f">{{ 'billing.filter.' + f | translate }}</option>
+      </select>
+    </div>
+
+    <div *ngIf="selectable.length || selected.size" class="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-4 py-2.5 text-sm"
+         [ngClass]="selected.size ? 'border-brand-200 bg-brand-50' : 'border-gray-200 bg-white'">
+      <label *ngIf="selectable.length" class="flex items-center gap-2 font-medium text-gray-700">
+        <input type="checkbox" name="selectAll" class="h-4 w-4 rounded border-gray-300 text-brand-600" [checked]="allSelected" [indeterminate]="selected.size > 0 && !allSelected" (change)="toggleAll()" />
+        {{ 'billing.selectAll' | translate }}
+      </label>
+      <ng-container *ngIf="selected.size">
+        <span role="status" class="text-gray-700">{{ 'billing.selected' | translate: { n: selected.size } }} · {{ selectedTotal | currency: 'USD' }}</span>
+        <button type="button" (click)="selected.clear()" class="font-semibold text-brand-700 hover:underline">{{ 'billing.clearSelection' | translate }}</button>
+        <div class="flex gap-2 sm:ml-auto">
+          <button type="button" (click)="voidSelected()" [disabled]="busy" class="btn-secondary !px-3 !py-1.5 text-xs text-red-600">{{ 'billing.voidMany' | translate }}</button>
+          <button type="button" (click)="notify(selectedRows)" [disabled]="busy" class="btn-primary !px-3 !py-1.5 text-xs">{{ 'billing.notifyMany' | translate: { n: selected.size } }}</button>
+        </div>
+      </ng-container>
+    </div>
+  </ng-container>
+
+  <p *ngIf="loading" class="text-gray-500">{{ 'common.loading' | translate }}</p>
+  <div *ngIf="!loading && !rows.length && !error" class="card text-center text-gray-500">{{ (q ? 'common.noResults' : owner ? 'billing.emptyClient' : 'billing.empty') | translate }}</div>
+
+  <ul *ngIf="rows.length" class="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+    <li *ngFor="let r of rows; trackBy: trackById" class="flex items-start gap-3 p-4 lg:items-center" [class.bg-brand-50]="selected.has(r.charge.id)">
+      <input *ngIf="!owner" type="checkbox" class="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-brand-600 lg:mt-0" [class.invisible]="r.charge.status !== 'pending'"
+             [checked]="selected.has(r.charge.id)" (change)="toggle(r.charge.id)" [attr.aria-label]="'billing.select' | translate: { name: r.charge.client_name }" />
+      <div class="grid min-w-0 flex-1 gap-x-6 gap-y-3 lg:items-center"
+           [ngClass]="owner ? 'lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_18rem]' : 'lg:grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,5fr)_18rem]'">
+        <div *ngIf="!owner" class="min-w-0">
+          <p class="truncate font-semibold text-gray-900">{{ r.charge.client_name }}</p>
+          <p class="truncate text-sm text-gray-500">{{ r.charge.client_email || r.charge.client_phone }}</p>
+        </div>
+        <div class="min-w-0">
+          <p class="font-semibold text-gray-900">{{ r.charge.amount | currency: 'USD' }}</p>
+          <p class="line-clamp-2 text-sm text-gray-500" [title]="r.charge.concept">{{ r.charge.concept }}</p>
+        </div>
+        <div class="min-w-0 text-sm">
+          <p class="flex flex-wrap items-center gap-2 text-gray-700">
+            {{ r.due }}
+            <span class="badge" [ngClass]="{
+              'bg-brand-100 text-brand-800': r.state === 'upcoming',
+              'bg-amber-100 text-amber-800': r.state === 'due_today',
+              'bg-red-100 text-red-700': r.state === 'overdue',
+              'bg-accent-100 text-accent-800': r.state === 'paid',
+              'bg-gray-100 text-gray-600': r.state === 'void'
+            }">{{ r.dueKey | translate: { n: r.days, at: r.paidOn } }}</span>
+          </p>
+          <p *ngIf="r.lastNotice || r.charge.status === 'pending'" class="mt-1 text-gray-500" [class.text-red-600]="r.lastNotice?.status === 'failed'" [title]="r.lastNotice?.error ?? ''">
+            {{ r.lastNoticeKey | translate: { at: r.lastNoticeAt } }}
+            <ng-container *ngIf="r.sentCount > 1">({{ r.sentCount }})</ng-container>
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 lg:justify-end">
+          <ng-container *ngIf="r.charge.status === 'pending'; else closed">
+            <button type="button" (click)="notify([r])" class="btn-primary !px-3 !py-1.5 text-xs">{{ 'billing.notify' | translate }}</button>
+            <button type="button" (click)="setStatus([r.charge.id], 'paid')" [disabled]="busy" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'billing.markPaid' | translate }}</button>
+            <button type="button" (click)="openForm(r.charge)" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'common.edit' | translate }}</button>
+          </ng-container>
+          <ng-template #closed>
+            <button type="button" (click)="setStatus([r.charge.id], 'pending')" [disabled]="busy" class="btn-secondary !px-3 !py-1.5 text-xs">{{ 'billing.reopen' | translate }}</button>
+          </ng-template>
+        </div>
+      </div>
+    </li>
+  </ul>
+
+  <p *ngIf="closedCapped" class="mt-3 text-xs text-gray-500">{{ 'billing.closedCapped' | translate: { n: closedLimit } }}</p>
+
+  <app-notice-dialog (finished)="onNotified($event)"></app-notice-dialog>
+</section>

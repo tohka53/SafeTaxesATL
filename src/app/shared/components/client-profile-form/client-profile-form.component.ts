@@ -39,8 +39,8 @@ import { US_BANKS } from '@core/data/us-banks';
  *  - Cuenta bancaria: routing con dígito verificador ABA y número de cuenta
  *    de 4–17 dígitos. Si se dan datos bancarios, se pide además foto del
  *    cheque anulado, que es lo único que confirma que la cuenta es de verdad.
- *  - Cada dependiente declarado exige nombre, SSN y foto de su identificación
- *    y de su tarjeta de SSN.
+ *  - Cada dependiente declarado exige nombre, SSN y fecha de nacimiento. A
+ *    los dependientes no se les piden fotos.
  *
  * Los adjuntos sólo pueden subirse con sesión iniciada (van a un bucket
  * privado, en la carpeta del propio usuario). En el formulario público
@@ -240,12 +240,25 @@ export class ClientProfileFormComponent implements OnInit, OnChanges {
   }
 
   addDependent(): void {
+    if (this.locked) {
+      return;
+    }
     this.dependents.push(this.depRow());
   }
+
   removeDependent(i: number): void {
-    if (this.dependents.length > 1) {
-      this.dependents.removeAt(i);
+    if (this.locked) {
+      return;
     }
+    this.dependents.removeAt(i);
+    if (this.dependents.length === 0) {
+      this.dependents.push(this.depRow());
+    }
+  }
+
+  /** La fila tiene algo escrito en nombre, SSN o fecha de nacimiento. */
+  depStarted(c: AbstractControl): boolean {
+    return ['name', 'ssn', 'dob'].some((k) => !!String(c.get(k)?.value ?? '').trim());
   }
 
   // ---------------------------------------------------------------- reglas
@@ -280,18 +293,13 @@ export class ClientProfileFormComponent implements OnInit, OnChanges {
     this.setRequired(this.form.get('bank_acct'), on);
   }
 
-  /** Índices de los dependientes que el cliente realmente declaró. */
-  get declaredDependents(): number[] {
-    return this.dependents.controls
-      .map((c, i) => (String(c.get('name')?.value ?? '').trim() ? i : -1))
-      .filter((i) => i >= 0);
-  }
-
+  /** En cuanto se empieza un dependiente, nombre, SSN y fecha son obligatorios. */
   private syncDependentRequired(): void {
     this.dependents.controls.forEach((c) => {
-      const named = !!String(c.get('name')?.value ?? '').trim();
-      this.setRequired(c.get('ssn'), named);
-      this.setRequired(c.get('dob'), named);
+      const started = this.depStarted(c);
+      this.setRequired(c.get('name'), started);
+      this.setRequired(c.get('ssn'), started);
+      this.setRequired(c.get('dob'), started);
     });
   }
 
@@ -367,14 +375,6 @@ export class ClientProfileFormComponent implements OnInit, OnChanges {
         missing.push('doc.spouseSsn');
       }
     }
-    for (const i of this.declaredDependents) {
-      if (!this.has('dependent', 'id_photo', i)) {
-        missing.push('doc.depId');
-      }
-      if (!this.has('dependent', 'ssn_photo', i)) {
-        missing.push('doc.depSsn');
-      }
-    }
     if (this.bankRequested && !this.has('taxpayer', 'void_check')) {
       missing.push('doc.voidCheck');
     }
@@ -394,8 +394,10 @@ export class ClientProfileFormComponent implements OnInit, OnChanges {
     }
     const deps = this.initial['dependents'];
     if (Array.isArray(deps)) {
-      while (this.dependents.length < deps.length) {
-        this.dependents.push(this.depRow());
+      this.dependents.clear({ emitEvent: false });
+      deps.forEach(() => this.dependents.push(this.depRow(), { emitEvent: false }));
+      if (this.dependents.length === 0) {
+        this.dependents.push(this.depRow(), { emitEvent: false });
       }
     }
     this.form.patchValue(this.initial);

@@ -149,9 +149,25 @@ export class AuthService {
     await this.refreshProfile();
   }
 
+  /**
+   * Cierra la sesión en este navegador aunque no haya red.
+   *
+   * signOut() de supabase-js avisa primero al servidor y, si eso falla, deja la
+   * sesión guardada. Por eso se borra antes: sin sesión guardada no llama al
+   * servidor, sólo limpia y avisa a las demás pestañas. El aviso que invalida la
+   * sesión en el servidor va al final y no se espera.
+   */
   async signOut(): Promise<void> {
-    await this.sb.client.auth.signOut();
+    const token = this.session?.access_token;
+    const { auth } = this.sb.client;
+
+    this.sb.forgetSession();
+    await auth.signOut();
     this._profile$.next(null);
+
+    if (token) {
+      void auth.admin.signOut(token);
+    }
   }
 
   async refreshProfile(): Promise<Profile | null> {

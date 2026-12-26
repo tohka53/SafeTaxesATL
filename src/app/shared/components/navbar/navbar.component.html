@@ -25,20 +25,19 @@
 
     <!-- Desktop links -->
     <div class="hidden items-center gap-6 lg:flex">
-      <a routerLink="/" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.home' | translate }}</a>
-      <a routerLink="/about" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.about' | translate }}</a>
-      <a routerLink="/services" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.services' | translate }}</a>
-      <a routerLink="/formulario" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav2.forms' | translate }}</a>
-      <a routerLink="/contact" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.contact' | translate }}</a>
-
-      <ng-container *ngIf="auth.profile$ | async as profile; else anon">
-        <a *ngIf="isStaff(profile.role)" routerLink="/preparer" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.clients' | translate }}</a>
+      <ng-container *ngIf="auth.isAuthenticated; else anon">
+        <a *ngIf="isStaff(auth.role)" routerLink="/preparer" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.clients' | translate }}</a>
         <a routerLink="/client" class="text-sm font-semibold text-brand-600 hover:text-brand-700">{{ 'nav.dashboard' | translate }}</a>
         <app-language-switcher></app-language-switcher>
         <button type="button" (click)="logout()" class="btn-secondary !px-3 !py-1.5">{{ 'nav.logout' | translate }}</button>
       </ng-container>
 
       <ng-template #anon>
+        <a routerLink="/" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.home' | translate }}</a>
+        <a routerLink="/about" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.about' | translate }}</a>
+        <a routerLink="/services" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.services' | translate }}</a>
+        <a routerLink="/formulario" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav2.forms' | translate }}</a>
+        <a routerLink="/contact" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.contact' | translate }}</a>
         <app-language-switcher></app-language-switcher>
         <a routerLink="/auth/login" class="text-sm font-medium text-gray-600 hover:text-brand-600">{{ 'nav.login' | translate }}</a>
         <a routerLink="/auth/register" class="btn-primary !px-4 !py-1.5">{{ 'nav.register' | translate }}</a>
@@ -54,17 +53,17 @@
   <!-- Mobile menu -->
   <div *ngIf="mobileOpen" class="border-t border-gray-200 bg-white px-4 py-3 lg:hidden">
     <div class="flex flex-col gap-3">
-      <a routerLink="/" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.home' | translate }}</a>
-      <a routerLink="/about" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.about' | translate }}</a>
-      <a routerLink="/services" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.services' | translate }}</a>
-      <a routerLink="/formulario" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav2.forms' | translate }}</a>
-      <a routerLink="/contact" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.contact' | translate }}</a>
-      <ng-container *ngIf="auth.profile$ | async as profile; else anonM">
-        <a *ngIf="isStaff(profile.role)" routerLink="/preparer" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.clients' | translate }}</a>
+      <ng-container *ngIf="auth.isAuthenticated; else anonM">
+        <a *ngIf="isStaff(auth.role)" routerLink="/preparer" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.clients' | translate }}</a>
         <a routerLink="/client" (click)="mobileOpen = false" class="text-sm font-semibold text-brand-600">{{ 'nav.dashboard' | translate }}</a>
         <button type="button" (click)="logout()" class="btn-secondary w-full">{{ 'nav.logout' | translate }}</button>
       </ng-container>
       <ng-template #anonM>
+        <a routerLink="/" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.home' | translate }}</a>
+        <a routerLink="/about" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.about' | translate }}</a>
+        <a routerLink="/services" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.services' | translate }}</a>
+        <a routerLink="/formulario" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav2.forms' | translate }}</a>
+        <a routerLink="/contact" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.contact' | translate }}</a>
         <a routerLink="/auth/login" (click)="mobileOpen = false" class="text-sm font-medium text-gray-700">{{ 'nav.login' | translate }}</a>
         <a routerLink="/auth/register" (click)="mobileOpen = false" class="btn-primary w-full">{{ 'nav.register' | translate }}</a>
       </ng-template>

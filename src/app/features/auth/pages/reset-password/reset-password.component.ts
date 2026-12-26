@@ -23,7 +23,8 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
  * sesión de recuperación cuando este componente arranca: por eso la ruta NO
  * lleva `guestGuard` — el usuario está técnicamente autenticado.
  *
- * La misma pantalla sirve para cambiar la contraseña estando dentro.
+ * La misma pantalla sirve para cambiar la contraseña estando dentro: ahí se
+ * abre como /auth/password, dentro del CRM.
  */
 @Component({
   selector: 'app-reset-password',

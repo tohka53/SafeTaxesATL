@@ -1,0 +1,93 @@
+<dialog #host aria-labelledby="notice-title" (cancel)="onCancel($event)" (close)="onClosed()"
+        class="w-[calc(100%-2rem)] max-w-2xl rounded-xl bg-white p-0 shadow-xl backdrop:bg-gray-900/50">
+  <div *ngIf="shown as s" class="p-5 sm:p-6">
+    <ng-container *ngIf="!many; else severalRecipients">
+      <h2 id="notice-title" class="text-lg font-bold text-gray-900">{{ 'billing.notice.title' | translate }}</h2>
+      <p class="mt-1 text-sm text-gray-600">{{ s.row.charge.client_name }} · {{ s.row.charge.concept }} · {{ s.row.charge.amount | currency: 'USD' }}</p>
+      <p *ngIf="s.row.lastNoticeKey === 'billing.lastSent'" class="mt-1 text-sm text-gray-600">{{ 'billing.notice.already' | translate: { at: s.row.lastNoticeAt } }}</p>
+    </ng-container>
+
+    <ng-template #severalRecipients>
+      <h2 id="notice-title" class="text-lg font-bold text-gray-900">{{ 'billing.notice.titleMany' | translate: { n: recipients.length } }}</h2>
+      <p class="mt-1 text-sm text-gray-600">{{ total | currency: 'USD' }} · {{ 'billing.notice.pickPreview' | translate }}</p>
+      <ul #list class="mt-3 max-h-52 divide-y divide-gray-100 overflow-y-auto rounded-lg border border-gray-200">
+        <li *ngFor="let r of recipients">
+          <button type="button" (click)="show(r)" [disabled]="sending" [attr.aria-pressed]="r === s"
+                  class="flex w-full items-start gap-3 px-3 py-2 text-left text-sm" [ngClass]="r === s ? 'bg-brand-50' : 'hover:bg-gray-50'">
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium text-gray-900">{{ r.row.charge.client_name }}</span>
+              <span class="block truncate text-gray-500">{{ r.row.charge.client_email || r.row.charge.client_phone }}</span>
+              <span *ngIf="r.reason" class="block text-red-600">{{ r.reason }}</span>
+            </span>
+            <span class="shrink-0 text-right">
+              <span class="block font-medium text-gray-900">{{ r.row.charge.amount | currency: 'USD' }}</span>
+              <ng-container [ngSwitch]="r.progress">
+                <span *ngSwitchCase="'sending'" class="block text-brand-700">{{ 'billing.notice.sending' | translate }}</span>
+                <span *ngSwitchCase="'sent'" class="block text-accent-700">✓ {{ 'billing.notice.sent' | translate }}</span>
+                <span *ngSwitchCase="'failed'" class="block text-red-600">{{ 'billing.notice.failed' | translate }}</span>
+                <ng-container *ngSwitchDefault>
+                  <span *ngIf="!r.row.charge.client_email; else before" class="badge bg-amber-100 text-amber-800">{{ 'billing.noEmail' | translate }}</span>
+                  <ng-template #before>
+                    <span *ngIf="r.row.lastNoticeKey === 'billing.lastSent'" class="block text-gray-500">{{ 'billing.lastSent' | translate: { at: r.row.lastNoticeAt } }}</span>
+                  </ng-template>
+                </ng-container>
+              </ng-container>
+            </span>
+          </button>
+        </li>
+      </ul>
+    </ng-template>
+
+    <p *ngIf="!s.preview && !errorKey" role="status" class="py-10 text-center text-sm text-gray-500">{{ 'billing.notice.preparing' | translate }}</p>
+
+    <ng-container *ngIf="s.preview as p">
+      <fieldset class="mt-4" [disabled]="sending">
+        <legend class="label">{{ 'billing.notice.via' | translate }}</legend>
+        <div class="flex flex-col gap-2 text-sm text-gray-700">
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="viaEmail" class="h-4 w-4 rounded border-gray-300 text-brand-600 disabled:bg-gray-100" [(ngModel)]="channels.email" [disabled]="!canUse('email')" />
+            <span class="font-medium">{{ 'billing.channel.email' | translate }}</span>
+            <span class="min-w-0 truncate text-gray-500">
+              <ng-container *ngIf="many; else oneEmail">{{ 'billing.notice.withEmail' | translate: { n: reached('email'), total: recipients.length } }}</ng-container>
+              <ng-template #oneEmail>{{ p.email ? (testInbox || p.email.to) : ('billing.notice.noEmail' | translate) }}</ng-template>
+            </span>
+            <span *ngIf="testInbox" class="badge shrink-0 bg-amber-100 text-amber-800">{{ 'billing.notice.test' | translate }}</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" name="viaSms" class="h-4 w-4 rounded border-gray-300 text-brand-600 disabled:bg-gray-100" [(ngModel)]="channels.sms" [disabled]="!canUse('sms')" />
+            <span class="font-medium">{{ 'billing.channel.sms' | translate }}</span>
+            <span class="text-gray-500">
+              <ng-container *ngIf="isOn('sms'); else smsOff">
+                {{ many ? ('billing.notice.withPhone' | translate: { n: reached('sms'), total: recipients.length }) : (p.sms?.to || ('billing.notice.noPhone' | translate)) }}
+              </ng-container>
+              <ng-template #smsOff>{{ 'billing.notice.smsSoon' | translate }}</ng-template>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <p *ngIf="testInbox" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ (many ? 'billing.notice.testHintMany' : 'billing.notice.testHint') | translate: { inbox: testInbox } }}</p>
+      <p *ngIf="channels.sms && p.sms as sms" class="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">{{ sms.body }}</p>
+
+      <p *ngIf="many && !p.email" class="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">{{ s.row.charge.client_name }}: {{ 'billing.notice.noEmail' | translate }}.</p>
+      <div *ngIf="p.email as mail" class="mt-4 overflow-hidden rounded-lg border border-gray-200">
+        <p class="border-b border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-900"><span class="text-gray-500">{{ 'tpl.subject' | translate }}:</span> {{ mail.subject }}</p>
+        <iframe sandbox="" class="block w-full bg-gray-100" [ngClass]="many ? 'h-[30vh]' : 'h-[45vh] max-h-[26rem]'" [title]="'billing.notice.preview' | translate" [srcdoc]="s.html"></iframe>
+      </div>
+    </ng-container>
+
+    <p *ngIf="errorKey" role="alert" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ errorKey | translate }}</p>
+    <p *ngIf="needsActivation" role="alert" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ 'billing.notice.testActivation' | translate: { inbox: testInbox } }}</p>
+    <p *ngIf="failedCount && !sending" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+      {{ many ? ('billing.notice.someFailed' | translate: { ok: sentCount, failed: failedCount }) : ('billing.notice.rejected' | translate: { reason: s.reason }) }}
+    </p>
+
+    <div class="mt-6 flex justify-end gap-3">
+      <button *ngIf="sending && many; else closeButton" type="button" (click)="stopping = true" class="btn-secondary" [disabled]="stopping">{{ 'billing.notice.stop' | translate }}</button>
+      <ng-template #closeButton>
+        <button type="button" (click)="close()" class="btn-secondary" [disabled]="sending">{{ 'common.close' | translate }}</button>
+      </ng-template>
+      <button type="button" (click)="send()" class="btn-primary" [disabled]="sending || !queue.length">{{ sendKey | translate: { n: queue.length, i: position, total: batch } }}</button>
+    </div>
+  </div>
+</dialog>

@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges
+} from '@angular/core';
 
 import { AttachmentService } from '@core/services/attachment.service';
 import { AuthService } from '@core/services/auth.service';
@@ -22,7 +30,7 @@ import {
   selector: 'app-file-upload',
   templateUrl: './file-upload.component.html'
 })
-export class FileUploadComponent implements OnInit {
+export class FileUploadComponent implements OnInit, OnChanges {
   /** Etiqueta visible; se traduce en el padre. */
   @Input() label = '';
   @Input() hint = '';
@@ -54,6 +62,16 @@ export class FileUploadComponent implements OnInit {
 
   ngOnInit(): void {
     this.attachment = this.existing;
+  }
+
+  /**
+   * Los adjuntos guardados llegan después de pintar el formulario; sin esto,
+   * al reabrir un borrador las fotos ya subidas no se veían.
+   */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['existing'] && !changes['existing'].firstChange && !this.busy) {
+      this.attachment = this.existing;
+    }
   }
 
   get satisfied(): boolean {

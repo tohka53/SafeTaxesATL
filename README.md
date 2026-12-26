@@ -70,7 +70,10 @@ npm install
    `submitted_name`, `submitted_email`, `form_slug`), endurece la política de
    insert para que nadie pueda firmar un envío con la cuenta de otro y deja que
    el cliente lea sus propios envíos desde el portal.
-8. En **Authentication → URL Configuration**:
+8. Corre
+   [`supabase/migration-billing.sql`](./supabase/migration-billing.sql): crea los
+   cobros (`billing_charges`) y la bitácora de avisos (`billing_notices`).
+9. En **Authentication → URL Configuration**:
 
    | Campo | Valor |
    |---|---|
@@ -82,8 +85,10 @@ npm install
    valor fijo: así el enlace funciona igual pedido desde producción, desde una
    preview o en local. Si un origen no está en esa lista, Supabase lo ignora y
    manda al *Site URL*, y el usuario aterriza donde no toca.
-9. (Opcional) Despliega la función de correo — ver [`supabase/README.md`](./supabase/README.md).
-10. Regístrate en la app y nómbrate super admin (línea al final de `migration-admin-modules.sql`):
+10. (Opcional) Despliega las funciones de correo: la de formularios y
+   `send-billing-notice`, la de avisos de cobro — ver
+   [`supabase/README.md`](./supabase/README.md).
+11. Regístrate en la app y nómbrate super admin (línea al final de `migration-admin-modules.sql`):
    ```sql
    update public.profiles set role = 'super_admin' where email = 'tu@correo.com';
    ```
@@ -124,7 +129,7 @@ y despliega con tu propio proyecto de Supabase y Vercel.
 | Rol | Puede |
 |---|---|
 | `client` | su propio expediente |
-| `preparer` | expedientes de clientes, formularios, contactos, plantillas |
+| `preparer` | expedientes de clientes, formularios, contactos, cobros, plantillas |
 | `admin` | además: datos de la empresa, comentarios, formularios externos |
 | `super_admin` | además: gestionar usuarios y asignar roles |
 
@@ -151,7 +156,7 @@ Si arrancas de cero (o reutilizas el proyecto Supabase de SafeTaxes), pega
 [`supabase/setup-qualitech-en-safetaxes.sql`](./supabase/setup-qualitech-en-safetaxes.sql)
 entero en el SQL Editor: lleva las migraciones de admin, chat y formularios en
 orden, más la promoción a `super_admin`. Es idempotente. Después corre aparte
-`migration-form-submissions.sql`.
+`migration-form-submissions.sql` y `migration-billing.sql`.
 
 ## 4. Ejecutar
 
@@ -175,7 +180,8 @@ src/app/
    ├─ auth/             # login y registro
    ├─ client/           # dashboard, perfil, mis formularios, editor, estado
    └─ preparer/         # clientes, detalle (carpetas por año + carga), leads,
-                        #   templates, form-builder, settings (datos de la
+                        #   billing (cobros y avisos), templates,
+                        #   form-builder, settings (datos de la
                         #   empresa), reviews (comentarios), users (roles),
                         #   chat (bandeja) y chat-kb (asistente)
 supabase/
@@ -187,9 +193,11 @@ supabase/
 ├─ migration-chat.sql                # asistente, conversaciones y horario del chat
 ├─ migration-form-submissions.sql    # quién envió cada formulario (user_id, nombre,
 │                                    #   correo, enlace usado) + RLS del registro
+├─ migration-billing.sql             # cobros y bitácora de avisos
 ├─ setup-qualitech-en-safetaxes.sql  # las migraciones anteriores concatenadas, para
 │                                    #   pegar de una vez en el SQL Editor
 ├─ functions/send-tax-email/         # Edge Function de correo (Resend)
+├─ functions/send-billing-notice/    # Edge Function de avisos de cobro (Resend; SMS apagado)
 ├─ functions/admin-users/            # Edge Function de alta de usuarios (service_role)
 └─ README.md
 src/assets/i18n/        # es.json / en.json
@@ -239,7 +247,13 @@ src/assets/i18n/        # es.json / en.json
   se pueden agregar o quitar desde el Form Builder.
 - **Intake público** → descarga PDF + **guarda el prospecto en `leads`** +
   correo (cuando la Edge Function está desplegada).
-- **Auth + roles** (cliente / preparador / admin) con guards de ruta.
+- **Auth + roles** (cliente / preparador / admin) con guards de ruta. Con la
+  sesión iniciada el sitio público no se muestra: inicio, nosotros, servicios,
+  contacto y el catálogo de formularios llevan directo al CRM. Los enlaces a un
+  formulario concreto (`/formulario/:type`, `/formsc`…) y la página de privacidad
+  sí abren, pero sin el menú público. Para revisar el sitio sin cerrar sesión,
+  una ventana de incógnito. Cerrar sesión la borra del navegador aunque no haya
+  red: el aviso al servidor va después y no se espera.
 - **Cliente:** perfil editable (incl. SSN/banco), formularios por año, editor
   (auto-rellena desde el perfil; editable hasta enviar), estado del proceso.
 - **Preparador:** lista de clientes con búsqueda, detalle con **datos
@@ -250,6 +264,19 @@ src/assets/i18n/        # es.json / en.json
   en la tabla `form_definitions` y se editan desde la app — agregar/quitar
   secciones y campos, cambiar tipo de campo, activar/desactivar un
   formulario — sin desplegar código nuevo.
+- **Cobros (`/preparer/billing`):** el personal registra lo que debe cada
+  cliente (concepto, monto, fecha límite) y le manda el aviso por correo en
+  español o en inglés. El texto cambia solo según el cobro esté por vencer,
+  venza hoy o esté vencido, y antes de enviar se ve el correo tal como le llega
+  al cliente. Se puede crear el mismo cobro para varios clientes y enviar el
+  aviso a todos los seleccionados: salen uno por uno, con opción de detener y de
+  reintentar sólo los que fallaron. Cada intento queda en la bitácora, también
+  los que fallan. Los avisos no salen solos: siempre los manda una persona.
+  Los cobros de un cliente con cuenta también se ven y se crean en su expediente
+  (`/preparer/clients/:id`), y uno que ya se cobró se puede registrar
+  directamente como pagado. Mientras no haya llave de Resend funciona en modo de
+  prueba: el aviso le llega a quien lo envía, no al cliente. El mensaje de texto
+  está construido pero apagado — ver [`supabase/README.md`](./supabase/README.md).
 - **Datos de la empresa (admin):** dirección, teléfono, horario, año fiscal y
   cifras de la landing, editables sin tocar código (`site_settings`).
 - **Comentarios (admin):** las reseñas de la página de inicio se crean, ordenan,
@@ -266,8 +293,9 @@ src/assets/i18n/        # es.json / en.json
 - **PDF** estilo escritorio (jsPDF) con el membrete del despacho (dirección,
   teléfono, fax, correo), reutilizado para descarga y adjunto de correo.
 - **Restablecimiento de contraseña:** `/auth/forgot` manda el enlace y
-  `/auth/reset` pone la nueva. La misma pantalla sirve para cambiarla desde
-  dentro. Mínimo 8 caracteres, aquí y en el registro.
+  `/auth/reset` pone la nueva. Desde dentro se cambia en `/auth/password`: la
+  misma pantalla, con el menú del CRM. Mínimo 8 caracteres, aquí y en el
+  registro.
 - **Chat.** Una burbuja en todo el sitio:
   - Responde con la base del asistente (`chat_kb`) — **sin IA**: repite sólo lo
     que el despacho escribió en Administración → Asistente. Lo que no está,

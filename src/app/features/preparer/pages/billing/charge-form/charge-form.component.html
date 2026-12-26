@@ -1,0 +1,116 @@
+<form (ngSubmit)="save(true)" (input)="recheck()" class="card mb-6 scroll-mt-20 border-brand-200">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-gray-900">{{ (charge ? 'billing.edit' : 'billing.new') | translate }}</h2>
+    <div *ngIf="!charge && !client" class="inline-flex overflow-hidden rounded-lg border border-gray-300 text-sm font-semibold">
+      <button type="button" (click)="several = false; recheck()" [attr.aria-pressed]="!several" class="px-3 py-1.5 transition" [ngClass]="several ? 'bg-white text-gray-600' : 'bg-brand-600 text-white'">{{ 'billing.oneClient' | translate }}</button>
+      <button type="button" (click)="several = true; recheck()" [attr.aria-pressed]="several" class="px-3 py-1.5 transition" [ngClass]="several ? 'bg-brand-600 text-white' : 'bg-white text-gray-600'">{{ 'billing.severalClients' | translate }}</button>
+    </div>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-6">
+    <ng-container *ngIf="!several; else pickClients">
+      <div class="sm:col-span-6">
+        <label class="label" for="charge-client">{{ (client ? 'contacts.name' : 'billing.field.client') | translate }} *</label>
+        <input #nameInput id="charge-client" class="input" type="text" name="client" autocomplete="off" [attr.list]="client ? null : 'charge-clients'"
+               [ngModel]="recipient.name" (ngModelChange)="onNameInput($event, nameInput)" />
+        <datalist *ngIf="!client" id="charge-clients">
+          <option *ngFor="let c of directory" [value]="label(c)"></option>
+        </datalist>
+        <p *ngIf="problems.has('name')" class="field-error">{{ 'billing.need.client_name' | translate }}</p>
+        <p *ngIf="!client && !problems.has('name')" class="mt-1 text-xs text-gray-500">{{ 'billing.field.clientHint' | translate }}</p>
+      </div>
+      <div class="sm:col-span-3">
+        <label class="label" for="charge-email">{{ 'contacts.email' | translate }}</label>
+        <input id="charge-email" class="input" type="email" name="email" autocomplete="off" [(ngModel)]="recipient.email" />
+        <p *ngIf="problems.has('contact')" class="field-error">{{ 'billing.need.contact' | translate }}</p>
+      </div>
+      <div class="sm:col-span-3">
+        <label class="label" for="charge-phone">{{ 'contacts.phone' | translate }}</label>
+        <input id="charge-phone" class="input" type="tel" name="phone" autocomplete="off" appUsPhone maxlength="14" placeholder="(617) 555-0123" [(ngModel)]="recipient.phone" />
+      </div>
+    </ng-container>
+
+    <ng-template #pickClients>
+      <fieldset class="min-w-0 sm:col-span-6">
+        <legend class="label">{{ 'billing.field.clients' | translate }} *</legend>
+        <div class="rounded-lg border border-gray-300">
+          <div class="flex flex-wrap items-center gap-3 border-b border-gray-200 p-2.5">
+            <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <input type="checkbox" name="pickAll" class="h-4 w-4 rounded border-gray-300 text-brand-600" [checked]="allPicked" [indeterminate]="picked.size > 0 && !allPicked" [disabled]="!found.length" (change)="toggleAll()" />
+              {{ 'billing.selectAll' | translate }}
+            </label>
+            <span class="text-sm text-gray-500" role="status">{{ 'billing.selected' | translate: { n: picked.size } }}</span>
+            <input class="input min-w-0 flex-1 basis-48 !py-1.5" type="search" name="search" autocomplete="off" [(ngModel)]="search" (keydown.enter)="$event.preventDefault()"
+                   [placeholder]="'billing.field.clientsSearch' | translate" [attr.aria-label]="'billing.field.clientsSearch' | translate" />
+          </div>
+          <ul class="max-h-64 divide-y divide-gray-100 overflow-y-auto">
+            <li *ngFor="let c of found">
+              <label class="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-gray-50">
+                <input type="checkbox" class="h-4 w-4 shrink-0 rounded border-gray-300 text-brand-600" [checked]="picked.has(c)" (change)="toggle(c)" />
+                <span class="min-w-0 flex-1 truncate font-medium text-gray-900">{{ c.name }}</span>
+                <span class="min-w-0 max-w-[50%] truncate text-gray-500">{{ c.email || c.phone }}</span>
+                <span *ngIf="!c.email" class="badge shrink-0 bg-amber-100 text-amber-800">{{ 'billing.noEmail' | translate }}</span>
+              </label>
+            </li>
+            <li *ngIf="!found.length" class="px-3 py-4 text-center text-sm text-gray-500">{{ 'common.noResults' | translate }}</li>
+          </ul>
+        </div>
+        <p *ngIf="problems.has('clients')" class="field-error">{{ 'billing.need.clients' | translate }}</p>
+        <p *ngIf="!problems.has('clients')" class="mt-1 text-xs text-gray-500">{{ 'billing.field.clientsHint' | translate }}</p>
+      </fieldset>
+    </ng-template>
+
+    <div class="sm:col-span-6">
+      <label class="label" for="charge-concept">{{ 'billing.field.concept' | translate }} *</label>
+      <input id="charge-concept" class="input" type="text" name="concept" autocomplete="off" [placeholder]="'billing.field.conceptExample' | translate" [(ngModel)]="terms.concept" />
+      <p *ngIf="problems.has('concept')" class="field-error">{{ 'billing.need.concept' | translate }}</p>
+    </div>
+
+    <label *ngIf="!charge" class="flex items-start gap-2 text-sm text-gray-700 sm:col-span-6">
+      <input type="checkbox" name="paid" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-600" [(ngModel)]="paid" (ngModelChange)="recheck()" />
+      <span><span class="font-medium">{{ 'billing.field.paid' | translate }}</span><span class="ml-1 text-gray-500">{{ 'billing.field.paidHint' | translate }}</span></span>
+    </label>
+
+    <div class="sm:col-span-2">
+      <label class="label" for="charge-amount">{{ 'billing.field.amount' | translate }} *</label>
+      <input id="charge-amount" class="input" type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" [(ngModel)]="terms.amount" />
+      <p *ngIf="problems.has('amount')" class="field-error">{{ 'billing.need.amount' | translate }}</p>
+    </div>
+
+    <div *ngIf="paid; else notPaid" class="sm:col-span-2">
+      <label class="label" for="charge-paid-on">{{ 'billing.field.paidOn' | translate }} *</label>
+      <input id="charge-paid-on" class="input" type="date" name="paidOn" [max]="today" [(ngModel)]="terms.paid_on" />
+      <p *ngIf="problems.has('paid_on')" class="field-error">{{ 'billing.need.paid_on' | translate }}</p>
+    </div>
+    <ng-template #notPaid>
+      <div class="sm:col-span-2">
+        <label class="label" for="charge-due">{{ 'billing.field.dueDate' | translate }} *</label>
+        <input id="charge-due" class="input" type="date" name="due" [(ngModel)]="terms.due_date" />
+        <p *ngIf="problems.has('due_date')" class="field-error">{{ 'billing.need.due_date' | translate }}</p>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="label" for="charge-lang">{{ 'billing.field.lang' | translate }}</label>
+        <select id="charge-lang" class="input" name="lang" [(ngModel)]="terms.lang">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="sm:col-span-6">
+        <label class="label" for="charge-note">{{ 'billing.field.note' | translate }}</label>
+        <textarea id="charge-note" class="input" rows="2" name="note" [(ngModel)]="terms.note"></textarea>
+        <p class="mt-1 text-xs text-gray-500">{{ 'billing.field.noteHint' | translate }}</p>
+      </div>
+    </ng-template>
+  </div>
+
+  <p *ngIf="error" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
+
+  <div class="mt-5 flex flex-wrap items-center justify-end gap-3">
+    <button *ngIf="charge as c" type="button" (click)="voided.emit(c)" [disabled]="saving" class="mr-auto text-sm font-semibold text-red-600 hover:underline">{{ 'billing.void' | translate }}</button>
+    <button type="button" (click)="cancelled.emit()" class="btn-secondary" [disabled]="saving">{{ 'common.cancel' | translate }}</button>
+    <button *ngIf="!paid" type="button" (click)="save(false)" class="btn-secondary" [disabled]="saving">
+      {{ several && picked.size > 1 ? ('billing.createMany' | translate: { n: picked.size }) : ('common.save' | translate) }}
+    </button>
+    <button type="submit" class="btn-primary" [disabled]="saving">{{ submitKey | translate: { n: picked.size } }}</button>
+  </div>
+</form>
